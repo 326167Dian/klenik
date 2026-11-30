@@ -277,10 +277,14 @@ class InventoryBhpController extends Controller
                 DB::raw('COUNT(DISTINCT p.id_pemakaian_bhp) AS kali'), DB::raw('SUM(d.subtotal) AS nilai')]);
 
         $perTindakan = (clone $base)
-            ->groupBy(DB::raw("COALESCE(NULLIF(p.nm_tindakan, ''), '(tanpa nama tindakan)')"))
+            ->groupBy('p.nm_tindakan')
             ->orderByDesc(DB::raw('SUM(d.subtotal)'))
-            ->get([DB::raw("COALESCE(NULLIF(p.nm_tindakan, ''), '(tanpa nama tindakan)') AS tindakan"),
-                DB::raw('COUNT(DISTINCT p.id_pemakaian_bhp) AS kali'), DB::raw('SUM(d.subtotal) AS nilai')]);
+            ->get(['p.nm_tindakan', DB::raw('COUNT(DISTINCT p.id_pemakaian_bhp) AS kali'), DB::raw('SUM(d.subtotal) AS nilai')])
+            ->map(function ($r) {
+                $r->tindakan = ($r->nm_tindakan ?? '') !== '' ? $r->nm_tindakan : '(tanpa nama tindakan)';
+
+                return $r;
+            });
 
         return view($request->query('cetak') === '1' ? 'inventory.bhp.rekap-cetak' : 'inventory.bhp.rekap', [
             'judul' => 'Inventory',
