@@ -231,7 +231,8 @@ class InventoryFarmasiController extends Controller
                 'hubungan_penerima' => $v['hubungan_penerima'],
                 'pio' => $pio,
             ]);
-            $resep->kunjungan()->where('status', 'farmasi')->update(['status' => 'kasir']);
+            $sudahBayar = DB::table('tagihan')->where('id_kunjungan', $resep->id_kunjungan)->where('status', 'lunas')->exists();
+            $resep->kunjungan()->where('status', 'farmasi')->update($sudahBayar ? ['status' => 'selesai', 'waktu_selesai' => now()] : ['status' => 'kasir']);
         });
 
         return redirect()->route('inventory.farmasi.index')->with('success', "Obat {$resep->no_resep} diserahkan. Pasien diarahkan ke kasir.");
@@ -257,6 +258,9 @@ class InventoryFarmasiController extends Controller
     /** Apoteker: batalkan penyiapan -> stok kembali ke batch yang sama, nota penjualan dihapus. */
     public function batalSiap(Request $request, Resep $resep)
     {
+        if (DB::table('tagihan')->where('id_kunjungan', $resep->id_kunjungan)->where('status', 'lunas')->exists()) {
+            return back()->with('error', 'Tagihan kunjungan ini sudah dibayar di kasir. Minta pemilik membatalkan pembayaran terlebih dahulu.');
+        }
         $this->wajibApoteker('membatalkan penyiapan');
         if ($resep->status !== 'disiapkan') {
             return back()->with('error', 'Hanya resep berstatus disiapkan yang bisa dibatalkan penyiapannya.');
@@ -361,7 +365,7 @@ class InventoryFarmasiController extends Controller
             'diskon2' => 0,
             'sisa_bayar' => $total,
             'ket_trkasir' => 'RESEP KLINIK ' . $resep->no_resep . ' - BELUM DIBAYAR',
-            'id_carabayar' => 1,
+            'id_carabayar' => (int) (DB::table('carabayar')->where('nm_carabayar', 'BELUM DIBAYAR')->value('id_carabayar') ?: 1),
             'jenistx' => 2, // harga "resep"
             'tipetx' => 1,
             'waktu_trx' => now(),

@@ -38,6 +38,7 @@ use App\Http\Controllers\InventoryPendaftaranController;
 use App\Http\Controllers\InventoryPemeriksaanController;
 use App\Http\Controllers\InventoryKlinisController;
 use App\Http\Controllers\InventoryFarmasiController;
+use App\Http\Controllers\InventoryKasirKlinikController;
 use App\Http\Controllers\InventoryPelangganController;
 use App\Http\Controllers\InventoryCekdarahController;
 use App\Http\Controllers\InventoryKonselingController;
@@ -601,6 +602,16 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
         Route::post('/{resep}/batal', [InventoryFarmasiController::class, 'batal'])->name('batal');
         Route::post('/{resep}/batal-siap', [InventoryFarmasiController::class, 'batalSiap'])->name('batal-siap');
         Route::get('/{resep}/etiket', [InventoryFarmasiController::class, 'etiket'])->name('etiket');
+    });
+
+    Route::prefix('kasir-klinik')->middleware('inventory.module:kasirklinik')->name('kasir-klinik.')->group(function () {
+        Route::get('/', [InventoryKasirKlinikController::class, 'index'])->name('index');
+        Route::get('/piutang', [InventoryKasirKlinikController::class, 'piutang'])->name('piutang');
+        Route::post('/piutang/lunas', [InventoryKasirKlinikController::class, 'klaimLunas'])->name('klaim-lunas');
+        Route::get('/kuitansi/{tagihan}', [InventoryKasirKlinikController::class, 'kuitansi'])->name('kuitansi');
+        Route::post('/tagihan/{tagihan}/batal', [InventoryKasirKlinikController::class, 'batal'])->name('batal');
+        Route::get('/{kunjungan}', [InventoryKasirKlinikController::class, 'show'])->name('show');
+        Route::post('/{kunjungan}/bayar', [InventoryKasirKlinikController::class, 'bayar'])->name('bayar');
     });
 
     Route::prefix('komisi')->middleware('inventory.module:komisi')->name('komisi.')->group(function () {
