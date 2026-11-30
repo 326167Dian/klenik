@@ -1,0 +1,329 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Distribusi;
+use App\Models\DistribusiBatch;
+use App\Models\DistribusiDetail;
+use App\Models\Lokasi;
+use App\Models\Product;
+use App\Services\StokLokasiService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * Transaksi > Distribusi Stok (module flag: distribusi).
+ *
+ * Alur:
+ *   1. Depo/ruangan membuat permintaan            -> status "diajukan"
+ *   2. APOTEKER memproses kirim (qty bisa disesuaikan, batch FEFO otomatis)
+ *      -> stok pindah dari lokasi asal ke tujuan  -> status "dikirim"
+ *      atau APOTEKER menolak                       -> status "ditolak"
+ *   3. Penerima mengonfirmasi barang sampai        -> status "diterima"
+ *   Pembuat boleh membatalkan selama masih "diajukan".
+ */
+class InventoryDistribusiController extends Controller
+{
+    public function __construct(private StokLokasiService $stok)
+    {
+    }
+
+    public function index(Request $request)
+    {
+        $status = $request->query('status');
+        $dari = $request->query('dari', now()->startOfMonth()->format('Y-m-d'));
+        $sampai = $request->query('sampai', now()->format('Y-m-d'));
+
+        $data = Distribusi::with(['asal', 'tujuan', 'pembuat'])
+            ->withCount('detail')
+            ->whereBetween('tgl_distribusi', [$dari, $sampai])
+            ->when($status, fn ($q) => $q->where('status', $status))
+            ->orderByDesc('id_distribusi')
+            ->get();
+
+        return view('inventory.distribusi.index', [
+            'judul' => 'Inventory',
+            'data' => $data,
+            'status' => $status,
+            'dari' => $dari,
+            'sampai' => $sampai,
+            'menunggu' => Distribusi::where('status', 'diajukan')->count(),
+        ]);
+    }
+
+    public function create()
+    {
+        $lokasi = Lokasi::aktif()->orderBy('kd_lokasi')->get();
+
+        return view('inventory.distribusi.create', [
+            'judul' => 'Inventory',
+            'lokasi' => $lokasi,
+            'asalDefault' => optional(Lokasi::defaultMasuk())->id_lokasi,
+            'tujuanDefault' => optional(Lokasi::defaultKeluar())->id_lokasi,
+        ]);
+    }
+
+    /** Cari barang + saldo di lokasi asal (AJAX). */
+    public function barangSearch(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+        $idAsal = (int) $request->query('asal');
+
+        if (mb_strlen($q) < 2) {
+            return response()->json([]);
+        }
+
+        $rows = Product::query()
+            ->leftJoin(DB::raw('(SELECT kd_barang, SUM(qty) AS saldo FROM stok_lokasi WHERE id_lokasi = ' . $idAsal . ' GROUP BY kd_barang) s'),
+                's.kd_barang', '=', DB::raw('CAST(barang.kd_barang AS CHAR)'))
+            ->where(function ($w) use ($q) {
+                $w->where('barang.nm_barang', 'like', "%{$q}%")
+                    ->orWhere('barang.kd_barang', 'like', "{$q}%");
+            })
+            ->orderByRaw('COALESCE(s.saldo, 0) <= 0')
+            ->orderBy('barang.nm_barang')
+            ->limit(20)
+            ->get([
+                DB::raw('CAST(barang.kd_barang AS CHAR) AS kd_barang'),
+                'barang.nm_barang',
+                'barang.sat_barang',
+                DB::raw('COALESCE(s.saldo, 0) AS saldo'),
+            ]);
+
+        return response()->json($rows);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'tgl_distribusi' => 'required|date',
+            'id_lokasi_asal' => 'required|exists:lokasi,id_lokasi',
+            'id_lokasi_tujuan' => 'required|different:id_lokasi_asal|exists:lokasi,id_lokasi',
+            'catatan' => 'nullable|string|max:255',
+            'items' => 'required|array|min:1',
+            'items.*.kd_barang' => 'required|string|max:50',
+            'items.*.qty' => 'required|numeric|gt:0',
+            'items.*.keterangan' => 'nullable|string|max:255',
+        ], [
+            'id_lokasi_tujuan.different' => 'Lokasi tujuan harus berbeda dengan lokasi asal.',
+            'items.required' => 'Tambahkan minimal satu barang.',
+        ]);
+
+        // Gabungkan baris barang yang sama.
+        $items = collect($validated['items'])->groupBy('kd_barang')->map(fn ($g) => [
+            'kd_barang' => (string) $g->first()['kd_barang'],
+            'qty' => (float) $g->sum('qty'),
+            'keterangan' => $g->pluck('keterangan')->filter()->implode('; '),
+        ]);
+
+        $barang = Product::whereIn('kd_barang', $items->keys()->all())->get()->keyBy(fn ($b) => (string) $b->kd_barang);
+        $hilang = $items->keys()->diff($barang->keys());
+        if ($hilang->isNotEmpty()) {
+            return back()->withInput()->withErrors(['items' => 'Barang tidak ditemukan: ' . $hilang->implode(', ')]);
+        }
+
+        $distribusi = DB::transaction(function () use ($validated, $items, $barang) {
+            $d = Distribusi::create([
+                'no_distribusi' => Distribusi::nomorBaru(),
+                'tgl_distribusi' => $validated['tgl_distribusi'],
+                'id_lokasi_asal' => $validated['id_lokasi_asal'],
+                'id_lokasi_tujuan' => $validated['id_lokasi_tujuan'],
+                'catatan' => $validated['catatan'] ?? null,
+                'status' => 'diajukan',
+                'id_admin_buat' => Auth::guard('admin')->id(),
+            ]);
+
+            foreach ($items as $kd => $item) {
+                $b = $barang[$kd];
+                $d->detail()->create([
+                    'kd_barang' => $kd,
+                    'nm_barang' => $b->nm_barang,
+                    'satuan' => $b->sat_barang,
+                    'qty_minta' => $item['qty'],
+                    'keterangan' => $item['keterangan'] ?: null,
+                ]);
+            }
+
+            return $d;
+        });
+
+        return redirect()->route('inventory.distribusi.show', $distribusi->id_distribusi)
+            ->with('success', "Permintaan {$distribusi->no_distribusi} berhasil diajukan, menunggu diproses apoteker.");
+    }
+
+    public function show(Distribusi $distribusi)
+    {
+        $distribusi->load(['asal', 'tujuan', 'pembuat', 'pengirim', 'penerima', 'penolak', 'detail.batch']);
+
+        $saldoAsal = [];
+        if ($distribusi->status === 'diajukan') {
+            $kd = $distribusi->detail->pluck('kd_barang')->all();
+            // Rapikan selisih dari modul pembelian/kasir dulu supaya saldo yang tampil akurat.
+            $this->sinkronDiam($kd);
+            $saldoAsal = DB::table('stok_lokasi')
+                ->where('id_lokasi', $distribusi->id_lokasi_asal)
+                ->whereIn('kd_barang', $kd)
+                ->groupBy('kd_barang')
+                ->selectRaw('kd_barang, SUM(qty) AS saldo')
+                ->pluck('saldo', 'kd_barang')
+                ->map(fn ($v) => (float) $v)
+                ->all();
+        }
+
+        return view('inventory.distribusi.show', [
+            'judul' => 'Inventory',
+            'd' => $distribusi,
+            'saldoAsal' => $saldoAsal,
+            'admin' => Auth::guard('admin')->user(),
+        ]);
+    }
+
+    /** APOTEKER: proses kirim -> stok pindah. */
+    public function kirim(Request $request, Distribusi $distribusi)
+    {
+        $admin = Auth::guard('admin')->user();
+        abort_unless($admin->isApoteker(), 403, 'Hanya apoteker yang dapat memproses distribusi.');
+
+        if ($distribusi->status !== 'diajukan') {
+            return back()->with('error', 'Distribusi ini sudah diproses.');
+        }
+
+        $validated = $request->validate([
+            'qty_kirim' => 'required|array',
+            'qty_kirim.*' => 'nullable|numeric|min:0',
+        ]);
+
+        $distribusi->load('detail');
+        $this->sinkronDiam($distribusi->detail->pluck('kd_barang')->all());
+
+        $totalKirim = 0;
+
+        try {
+            DB::transaction(function () use ($distribusi, $validated, $admin, &$totalKirim) {
+                // Kunci header supaya tidak diproses dua kali bersamaan.
+                $fresh = Distribusi::whereKey($distribusi->id_distribusi)->lockForUpdate()->first();
+                if ($fresh->status !== 'diajukan') {
+                    throw new RuntimeException('Distribusi ini sudah diproses oleh pengguna lain.');
+                }
+
+                foreach ($distribusi->detail as $det) {
+                    $qty = (float) ($validated['qty_kirim'][$det->id_distribusi_detail] ?? 0);
+                    $det->qty_kirim = $qty;
+                    $det->save();
+
+                    if ($qty <= 0) {
+                        continue;
+                    }
+
+                    $rincian = $this->stok->pindah(
+                        $distribusi->id_lokasi_asal,
+                        $distribusi->id_lokasi_tujuan,
+                        $det->kd_barang,
+                        $qty,
+                        $distribusi->no_distribusi,
+                        $det->nm_barang
+                    );
+
+                    foreach ($rincian as $r) {
+                        DistribusiBatch::create([
+                            'id_distribusi_detail' => $det->id_distribusi_detail,
+                            'no_batch' => $r['no_batch'],
+                            'exp_date' => $r['exp_date'],
+                            'qty' => $r['qty'],
+                        ]);
+                    }
+                    $totalKirim += $qty;
+                }
+
+                if ($totalKirim <= 0) {
+                    throw new RuntimeException('Isi minimal satu qty kirim, atau gunakan tombol Tolak.');
+                }
+
+                $fresh->update([
+                    'status' => 'dikirim',
+                    'id_admin_kirim' => $admin->id_admin,
+                    'tgl_kirim' => now(),
+                ]);
+            });
+        } catch (RuntimeException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Distribusi {$distribusi->no_distribusi} dikirim. Stok sudah dipindahkan ke {$distribusi->tujuan->nm_lokasi}.");
+    }
+
+    /** APOTEKER: tolak permintaan. */
+    public function tolak(Request $request, Distribusi $distribusi)
+    {
+        $admin = Auth::guard('admin')->user();
+        abort_unless($admin->isApoteker(), 403, 'Hanya apoteker yang dapat menolak distribusi.');
+
+        $validated = $request->validate(['alasan_tolak' => 'required|string|max:255']);
+
+        if ($distribusi->status !== 'diajukan') {
+            return back()->with('error', 'Distribusi ini sudah diproses.');
+        }
+
+        $distribusi->update([
+            'status' => 'ditolak',
+            'id_admin_tolak' => $admin->id_admin,
+            'tgl_tolak' => now(),
+            'alasan_tolak' => $validated['alasan_tolak'],
+        ]);
+
+        return back()->with('success', "Permintaan {$distribusi->no_distribusi} ditolak.");
+    }
+
+    /** Penerima mengonfirmasi barang sudah sampai (tidak mengubah stok). */
+    public function terima(Distribusi $distribusi)
+    {
+        if ($distribusi->status !== 'dikirim') {
+            return back()->with('error', 'Hanya distribusi berstatus "Dikirim" yang bisa dikonfirmasi diterima.');
+        }
+
+        $distribusi->update([
+            'status' => 'diterima',
+            'id_admin_terima' => Auth::guard('admin')->id(),
+            'tgl_terima' => now(),
+        ]);
+
+        return back()->with('success', "Distribusi {$distribusi->no_distribusi} dikonfirmasi diterima.");
+    }
+
+    /** Pembuat (atau pemilik) membatalkan selama masih diajukan. */
+    public function batal(Distribusi $distribusi)
+    {
+        $admin = Auth::guard('admin')->user();
+
+        if ($distribusi->status !== 'diajukan') {
+            return back()->with('error', 'Hanya permintaan berstatus "Diajukan" yang bisa dibatalkan.');
+        }
+        abort_unless((int) $admin->id_admin === (int) $distribusi->id_admin_buat || $admin->isPemilik(), 403,
+            'Hanya pembuat permintaan yang dapat membatalkan.');
+
+        $distribusi->update(['status' => 'batal']);
+
+        return back()->with('success', "Permintaan {$distribusi->no_distribusi} dibatalkan.");
+    }
+
+    public function cetak(Distribusi $distribusi)
+    {
+        $distribusi->load(['asal', 'tujuan', 'pembuat', 'pengirim', 'penerima', 'detail.batch']);
+
+        return view('inventory.distribusi.cetak', [
+            'd' => $distribusi,
+            'header' => DB::table('setheader')->first(),
+        ]);
+    }
+
+    private function sinkronDiam(array $kdBarang): void
+    {
+        try {
+            $this->stok->sinkronDefault($kdBarang);
+        } catch (RuntimeException $e) {
+            // Belum ada lokasi default -- biarkan, saldo apa adanya.
+        }
+    }
+}

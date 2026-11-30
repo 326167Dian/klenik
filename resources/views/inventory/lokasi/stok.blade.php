@@ -65,7 +65,11 @@
                             <tr>
                                 <td>{{ $rows->firstItem() + $i }}</td>
                                 <td>{{ $row->kd_barang }}</td>
-                                <td>{{ $row->nm_barang }}</td>
+                                <td>
+                                    <a href="{{ route('inventory.lokasi.kartu', [$lokasi->id_lokasi, $row->kd_barang]) }}" title="Kartu stok di lokasi ini">
+                                        {{ $row->nm_barang }}
+                                    </a>
+                                </td>
                                 <td>{{ $row->no_batch }}</td>
                                 <td class="{{ $kelasEd }}">{{ $ed ? $ed->format('d-m-Y') : '-' }}</td>
                                 <td class="text-end {{ $row->qty < 0 ? 'text-danger' : '' }}">

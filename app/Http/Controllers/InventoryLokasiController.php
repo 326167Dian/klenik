@@ -141,6 +141,40 @@ class InventoryLokasiController extends Controller
         ]);
     }
 
+    /** Kartu stok (buku mutasi) satu barang di satu lokasi. */
+    public function kartu(Request $request, Lokasi $lokasi, string $kdBarang)
+    {
+        $dari = $request->query('dari', now()->subMonths(3)->format('Y-m-d'));
+        $sampai = $request->query('sampai', now()->format('Y-m-d'));
+
+        $barang = \App\Models\Product::where('kd_barang', $kdBarang)->firstOrFail();
+
+        $saldoAwal = (float) DB::table('mutasi_stok_lokasi')
+            ->where('id_lokasi', $lokasi->id_lokasi)
+            ->where('kd_barang', $kdBarang)
+            ->where('tgl', '<', $dari . ' 00:00:00')
+            ->sum(DB::raw('qty_masuk - qty_keluar'));
+
+        $mutasi = DB::table('mutasi_stok_lokasi as m')
+            ->leftJoin('admin as a', 'a.id_admin', '=', 'm.id_admin')
+            ->where('m.id_lokasi', $lokasi->id_lokasi)
+            ->where('m.kd_barang', $kdBarang)
+            ->whereBetween('m.tgl', [$dari . ' 00:00:00', $sampai . ' 23:59:59'])
+            ->orderBy('m.tgl')
+            ->orderBy('m.id_mutasi')
+            ->get(['m.*', 'a.nama_lengkap']);
+
+        return view('inventory.lokasi.kartu', [
+            'judul' => 'Inventory',
+            'lokasi' => $lokasi,
+            'barang' => $barang,
+            'mutasi' => $mutasi,
+            'saldoAwal' => $saldoAwal,
+            'dari' => $dari,
+            'sampai' => $sampai,
+        ]);
+    }
+
     /** Rapikan selisih barang.stok_barang vs total stok_lokasi. */
     public function sinkron(StokLokasiService $service)
     {

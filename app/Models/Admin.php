@@ -49,6 +49,7 @@ class Admin extends Authenticatable
             'orders' => 'Pesan Barang',
             'tbm' => 'Barang Masuk non PBF',
             'tbmpbf' => 'Barang Masuk dari PBF',
+            'distribusi' => 'Distribusi Stok',
             'byrkredit' => 'Edit/Retur/ Hapus Pembelian',
             'cekdarah' => 'Cek Darah',
             'shiftkerja' => 'Buka/Tutup Kasir',
@@ -95,6 +96,7 @@ class Admin extends Authenticatable
         'mlokasi',
         'tbm',
         'tbmpbf',
+        'distribusi',
         'tpk',
         'lpitem',
         'lpbrgmasuk',
@@ -205,6 +207,12 @@ class Admin extends Authenticatable
     public function isPemilik(): bool
     {
         return $this->akses_level === 'pemilik';
+    }
+
+    /** Level apoteker: punya hak khusus (mis. memproses distribusi) yang tidak dimiliki pemilik/petugas. */
+    public function isApoteker(): bool
+    {
+        return $this->akses_level === 'apoteker';
     }
 
     public function isBlocked(): bool

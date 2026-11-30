@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('stok:sinkronisasi')->dailyAt('02:00');
+        // Varian klinik: rapikan selisih stok total ke stok per lokasi (setelah sinkronisasi di atas).
+        $schedule->command('stok:sinkron-lokasi')->everyFifteenMinutes()->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append([

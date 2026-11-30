@@ -28,6 +28,7 @@ use App\Http\Controllers\InventoryAdminController;
 use App\Http\Controllers\InventorySetheaderController;
 use App\Http\Controllers\InventoryCarabayarController;
 use App\Http\Controllers\InventoryLokasiController;
+use App\Http\Controllers\InventoryDistribusiController;
 use App\Http\Controllers\InventoryPelangganController;
 use App\Http\Controllers\InventoryCekdarahController;
 use App\Http\Controllers\InventoryKonselingController;
@@ -440,9 +441,24 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
         Route::post('/', [InventoryLokasiController::class, 'store'])->name('store');
         Route::post('/sinkron', [InventoryLokasiController::class, 'sinkron'])->name('sinkron');
         Route::get('/{lokasi}/stok', [InventoryLokasiController::class, 'stok'])->name('stok');
+        Route::get('/{lokasi}/kartu/{kdBarang}', [InventoryLokasiController::class, 'kartu'])->name('kartu');
         Route::get('/{lokasi}/edit', [InventoryLokasiController::class, 'edit'])->name('edit');
         Route::put('/{lokasi}', [InventoryLokasiController::class, 'update'])->name('update');
         Route::delete('/{lokasi}', [InventoryLokasiController::class, 'destroy'])->name('destroy');
+    });
+
+    // Transaksi > Distribusi Stok antar lokasi (proses kirim/tolak khusus apoteker)
+    Route::prefix('distribusi')->middleware('inventory.module:distribusi')->name('distribusi.')->group(function () {
+        Route::get('/', [InventoryDistribusiController::class, 'index'])->name('index');
+        Route::get('/create', [InventoryDistribusiController::class, 'create'])->name('create');
+        Route::get('/barang-search', [InventoryDistribusiController::class, 'barangSearch'])->name('barang-search');
+        Route::post('/', [InventoryDistribusiController::class, 'store'])->name('store');
+        Route::get('/{distribusi}', [InventoryDistribusiController::class, 'show'])->name('show');
+        Route::get('/{distribusi}/cetak', [InventoryDistribusiController::class, 'cetak'])->name('cetak');
+        Route::post('/{distribusi}/kirim', [InventoryDistribusiController::class, 'kirim'])->name('kirim');
+        Route::post('/{distribusi}/tolak', [InventoryDistribusiController::class, 'tolak'])->name('tolak');
+        Route::post('/{distribusi}/terima', [InventoryDistribusiController::class, 'terima'])->name('terima');
+        Route::post('/{distribusi}/batal', [InventoryDistribusiController::class, 'batal'])->name('batal');
     });
 
     Route::prefix('komisi')->middleware('inventory.module:komisi')->name('komisi.')->group(function () {
