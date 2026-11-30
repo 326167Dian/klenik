@@ -224,6 +224,9 @@ class InventoryKasirKlinikController extends Controller
         if ($tagihan->status !== 'lunas') {
             return back()->with('error', 'Tagihan ini sudah dibatalkan.');
         }
+        if (DB::table('bayar_jasa_medis_detail')->where('id_tagihan', $tagihan->id_tagihan)->exists()) {
+            return back()->with('error', 'Jasa medis tagihan ini sudah dibayarkan ke dokter. Batalkan pembayaran jasa medisnya terlebih dahulu.');
+        }
         if ($tagihan->status_klaim === 'lunas') {
             return back()->with('error', 'Klaim penjamin untuk tagihan ini sudah dilunasi. Batalkan pelunasan klaim terlebih dahulu.');
         }

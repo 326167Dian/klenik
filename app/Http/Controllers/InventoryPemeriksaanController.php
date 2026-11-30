@@ -207,7 +207,7 @@ class InventoryPemeriksaanController extends Controller
             foreach ($v['tindakan'] ?? [] as $t) {
                 $m = $master[$t['id_tindakan']];
                 $pem->tindakan()->create(['id_tindakan' => $m->id_tindakan, 'nm_tindakan' => $m->nm_tindakan, 'qty' => $t['qty'],
-                    'tarif' => $m->tarif, 'subtotal' => round($t['qty'] * $m->tarif, 2), 'keterangan' => $t['keterangan'] ?? null]);
+                    'tarif' => $m->tarif, 'subtotal' => round($t['qty'] * $m->tarif, 2), 'jasa_medis' => round($t['qty'] * $m->jasa_medis, 2), 'keterangan' => $t['keterangan'] ?? null]);
             }
 
             // Resep (ganti semua isi selama belum diproses farmasi)
