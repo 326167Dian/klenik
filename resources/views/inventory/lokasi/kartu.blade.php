@@ -10,6 +10,8 @@
         'distribusi_masuk' => 'Distribusi Masuk',
         'distribusi_keluar' => 'Distribusi Keluar',
         'penyesuaian' => 'Penyesuaian',
+        'retur_pbf' => 'Retur ke PBF',
+        'retur_pasien' => 'Retur dari Pasien',
     ];
     $saldo = $saldoAwal;
 @endphp
@@ -34,6 +36,10 @@
                 </div>
                 <div class="col-md-8">
                     <button class="btn btn-sm btn-primary">Tampilkan</button>
+                    <a href="{{ route('inventory.lokasi.kartu', [$lokasi->id_lokasi, $barang->kd_barang, 'dari' => $dari, 'sampai' => $sampai, 'cetak' => 1]) }}"
+                        target="_blank" class="btn btn-sm btn-success">
+                        <i class="feather icon-printer"></i> Cetak
+                    </a>
                     <a href="{{ route('inventory.lokasi.stok', $lokasi->id_lokasi) }}" class="btn btn-sm btn-secondary">Kembali</a>
                 </div>
             </form>
@@ -65,7 +71,14 @@
                                 <td class="text-nowrap">{{ \Carbon\Carbon::parse($m->tgl)->format('d-m-Y H:i') }}</td>
                                 <td>{{ $jenisLabel[$m->jenis] ?? $m->jenis }}</td>
                                 <td>
-                                    @if ($m->ref && str_starts_with($m->ref, 'DST-'))
+                                    @if ($m->ref && (str_starts_with($m->ref, 'RTB-') || str_starts_with($m->ref, 'RTJ-')))
+                                        @php $idRt = \App\Models\Retur::where('no_retur', $m->ref)->value('id_retur'); @endphp
+                                        @if ($idRt)
+                                            <a href="{{ route('inventory.retur.show', $idRt) }}">{{ $m->ref }}</a>
+                                        @else
+                                            {{ $m->ref }}
+                                        @endif
+                                    @elseif ($m->ref && str_starts_with($m->ref, 'DST-'))
                                         @php $idDst = \App\Models\Distribusi::where('no_distribusi', $m->ref)->value('id_distribusi'); @endphp
                                         @if ($idDst)
                                             <a href="{{ route('inventory.distribusi.show', $idDst) }}">{{ $m->ref }}</a>

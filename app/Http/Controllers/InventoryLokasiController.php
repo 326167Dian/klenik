@@ -164,8 +164,9 @@ class InventoryLokasiController extends Controller
             ->orderBy('m.id_mutasi')
             ->get(['m.*', 'a.nama_lengkap']);
 
-        return view('inventory.lokasi.kartu', [
+        return view($request->boolean('cetak') ? 'inventory.lokasi.kartu-cetak' : 'inventory.lokasi.kartu', [
             'judul' => 'Inventory',
+            'header' => DB::table('setheader')->first(),
             'lokasi' => $lokasi,
             'barang' => $barang,
             'mutasi' => $mutasi,

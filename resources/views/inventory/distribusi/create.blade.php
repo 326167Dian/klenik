@@ -77,9 +77,18 @@
                     </tbody>
                 </table>
             </div>
-            <div class="card-footer">
+            <div class="card-footer d-flex align-items-center gap-3 flex-wrap">
                 <a href="{{ route('inventory.distribusi.index') }}" class="btn btn-secondary">Kembali</a>
-                <button type="submit" class="btn btn-primary">Ajukan Permintaan</button>
+                @if ($admin->isApoteker())
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" name="kirim_langsung" value="1" id="kirim_langsung"
+                            @checked(old('kirim_langsung'))>
+                        <label class="form-check-label" for="kirim_langsung">
+                            <b>Kirim langsung</b> (tanpa permintaan, stok langsung dipindahkan sesuai qty)
+                        </label>
+                    </div>
+                @endif
+                <button type="submit" class="btn btn-primary" id="btn-simpan">Ajukan Permintaan</button>
             </div>
         </div>
     </form>
@@ -141,7 +150,7 @@
                         a.href = 'javascript:void(0)';
                         a.className = 'list-group-item list-group-item-action d-flex justify-content-between';
                         a.innerHTML = `<span>${esc(b.nm_barang)}</span><span class="${b.saldo > 0 ? 'text-success' : 'text-danger'}">stok asal: ${fmt(b.saldo)} ${esc(b.sat_barang)}</span>`;
-                        a.addEventListener('click', () => { tambah(b); hasil.innerHTML = ''; input.value = ''; input.focus(); });
+                        a.addEventListener('click', () => { hasil.innerHTML = ''; input.value = ''; tambah(b); });
                         hasil.appendChild(a);
                     });
                 }, 300);
@@ -154,6 +163,18 @@
                     alert('Lokasi asal diganti. Kolom "Stok di Asal" pada barang yang sudah dipilih masih menunjukkan lokasi sebelumnya; saldo final dicek saat diproses apoteker.');
                 }
             });
+            const kl = document.getElementById('kirim_langsung');
+            const btn = document.getElementById('btn-simpan');
+            if (kl) {
+                const ubah = () => btn.textContent = kl.checked ? 'Kirim Sekarang' : 'Ajukan Permintaan';
+                kl.addEventListener('change', ubah);
+                ubah();
+                document.getElementById('form-distribusi').addEventListener('submit', e => {
+                    if (kl.checked && !confirm('Kirim langsung? Stok akan segera dipindahkan dari lokasi asal ke tujuan (batch FEFO).')) {
+                        e.preventDefault();
+                    }
+                });
+            }
             nomori();
         })();
     </script>

@@ -29,6 +29,7 @@ use App\Http\Controllers\InventorySetheaderController;
 use App\Http\Controllers\InventoryCarabayarController;
 use App\Http\Controllers\InventoryLokasiController;
 use App\Http\Controllers\InventoryDistribusiController;
+use App\Http\Controllers\InventoryReturController;
 use App\Http\Controllers\InventoryPelangganController;
 use App\Http\Controllers\InventoryCekdarahController;
 use App\Http\Controllers\InventoryKonselingController;
@@ -459,6 +460,22 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
         Route::post('/{distribusi}/tolak', [InventoryDistribusiController::class, 'tolak'])->name('tolak');
         Route::post('/{distribusi}/terima', [InventoryDistribusiController::class, 'terima'])->name('terima');
         Route::post('/{distribusi}/batal', [InventoryDistribusiController::class, 'batal'])->name('batal');
+    });
+
+    // Transaksi > Retur Barang: ke PBF & dari pasien (proses/tolak khusus apoteker)
+    Route::prefix('retur')->middleware('inventory.module:retur')->name('retur.')->group(function () {
+        Route::get('/', [InventoryReturController::class, 'index'])->name('index');
+        Route::get('/create', [InventoryReturController::class, 'create'])->name('create');
+        Route::get('/stok-search', [InventoryReturController::class, 'stokSearch'])->name('stok-search');
+        Route::get('/penjualan-cari', [InventoryReturController::class, 'penjualanCari'])->name('penjualan-cari');
+        Route::get('/penjualan-detail', [InventoryReturController::class, 'penjualanDetail'])->name('penjualan-detail');
+        Route::post('/pbf', [InventoryReturController::class, 'storePbf'])->name('store-pbf');
+        Route::post('/pasien', [InventoryReturController::class, 'storePasien'])->name('store-pasien');
+        Route::get('/{retur}', [InventoryReturController::class, 'show'])->name('show');
+        Route::get('/{retur}/cetak', [InventoryReturController::class, 'cetak'])->name('cetak');
+        Route::post('/{retur}/proses', [InventoryReturController::class, 'proses'])->name('proses');
+        Route::post('/{retur}/tolak', [InventoryReturController::class, 'tolak'])->name('tolak');
+        Route::post('/{retur}/batal', [InventoryReturController::class, 'batal'])->name('batal');
     });
 
     Route::prefix('komisi')->middleware('inventory.module:komisi')->name('komisi.')->group(function () {

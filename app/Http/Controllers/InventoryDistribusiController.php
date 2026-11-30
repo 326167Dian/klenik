@@ -59,6 +59,7 @@ class InventoryDistribusiController extends Controller
 
         return view('inventory.distribusi.create', [
             'judul' => 'Inventory',
+            'admin' => Auth::guard('admin')->user(),
             'lokasi' => $lokasi,
             'asalDefault' => optional(Lokasi::defaultMasuk())->id_lokasi,
             'tujuanDefault' => optional(Lokasi::defaultKeluar())->id_lokasi,
@@ -106,6 +107,7 @@ class InventoryDistribusiController extends Controller
             'items.*.kd_barang' => 'required|string|max:50',
             'items.*.qty' => 'required|numeric|gt:0',
             'items.*.keterangan' => 'nullable|string|max:255',
+            'kirim_langsung' => 'nullable|boolean',
         ], [
             'id_lokasi_tujuan.different' => 'Lokasi tujuan harus berbeda dengan lokasi asal.',
             'items.required' => 'Tambahkan minimal satu barang.',
@@ -148,6 +150,23 @@ class InventoryDistribusiController extends Controller
 
             return $d;
         });
+
+        $admin = Auth::guard('admin')->user();
+        if ($request->boolean('kirim_langsung') && $admin->isApoteker()) {
+            $distribusi->load('detail');
+            $qtyMap = $distribusi->detail->mapWithKeys(fn ($d) => [$d->id_distribusi_detail => $d->qty_minta])->all();
+
+            try {
+                $this->prosesKirim($distribusi, $qtyMap, $admin);
+            } catch (RuntimeException $e) {
+                // Header tetap tersimpan sebagai "diajukan" supaya bisa dikoreksi qty-nya lalu diproses ulang.
+                return redirect()->route('inventory.distribusi.show', $distribusi->id_distribusi)
+                    ->with('error', 'Distribusi tersimpan tetapi belum terkirim: ' . $e->getMessage());
+            }
+
+            return redirect()->route('inventory.distribusi.show', $distribusi->id_distribusi)
+                ->with('success', "Distribusi {$distribusi->no_distribusi} langsung dikirim. Stok sudah dipindahkan.");
+        }
 
         return redirect()->route('inventory.distribusi.show', $distribusi->id_distribusi)
             ->with('success', "Permintaan {$distribusi->no_distribusi} berhasil diajukan, menunggu diproses apoteker.");
@@ -196,57 +215,9 @@ class InventoryDistribusiController extends Controller
         ]);
 
         $distribusi->load('detail');
-        $this->sinkronDiam($distribusi->detail->pluck('kd_barang')->all());
-
-        $totalKirim = 0;
 
         try {
-            DB::transaction(function () use ($distribusi, $validated, $admin, &$totalKirim) {
-                // Kunci header supaya tidak diproses dua kali bersamaan.
-                $fresh = Distribusi::whereKey($distribusi->id_distribusi)->lockForUpdate()->first();
-                if ($fresh->status !== 'diajukan') {
-                    throw new RuntimeException('Distribusi ini sudah diproses oleh pengguna lain.');
-                }
-
-                foreach ($distribusi->detail as $det) {
-                    $qty = (float) ($validated['qty_kirim'][$det->id_distribusi_detail] ?? 0);
-                    $det->qty_kirim = $qty;
-                    $det->save();
-
-                    if ($qty <= 0) {
-                        continue;
-                    }
-
-                    $rincian = $this->stok->pindah(
-                        $distribusi->id_lokasi_asal,
-                        $distribusi->id_lokasi_tujuan,
-                        $det->kd_barang,
-                        $qty,
-                        $distribusi->no_distribusi,
-                        $det->nm_barang
-                    );
-
-                    foreach ($rincian as $r) {
-                        DistribusiBatch::create([
-                            'id_distribusi_detail' => $det->id_distribusi_detail,
-                            'no_batch' => $r['no_batch'],
-                            'exp_date' => $r['exp_date'],
-                            'qty' => $r['qty'],
-                        ]);
-                    }
-                    $totalKirim += $qty;
-                }
-
-                if ($totalKirim <= 0) {
-                    throw new RuntimeException('Isi minimal satu qty kirim, atau gunakan tombol Tolak.');
-                }
-
-                $fresh->update([
-                    'status' => 'dikirim',
-                    'id_admin_kirim' => $admin->id_admin,
-                    'tgl_kirim' => now(),
-                ]);
-            });
+            $this->prosesKirim($distribusi, $validated['qty_kirim'], $admin);
         } catch (RuntimeException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
@@ -316,6 +287,65 @@ class InventoryDistribusiController extends Controller
             'd' => $distribusi,
             'header' => DB::table('setheader')->first(),
         ]);
+    }
+
+    /**
+     * Pindahkan stok sesuai qty kirim per detail, simpan rincian batch, set status "dikirim".
+     *
+     * @param  array<int|string, mixed>  $qtyMap  id_distribusi_detail => qty kirim
+     * @throws RuntimeException
+     */
+    private function prosesKirim(Distribusi $distribusi, array $qtyMap, $admin): void
+    {
+        $this->sinkronDiam($distribusi->detail->pluck('kd_barang')->all());
+
+        DB::transaction(function () use ($distribusi, $qtyMap, $admin) {
+            // Kunci header supaya tidak diproses dua kali bersamaan.
+            $fresh = Distribusi::whereKey($distribusi->id_distribusi)->lockForUpdate()->first();
+            if ($fresh->status !== 'diajukan') {
+                throw new RuntimeException('Distribusi ini sudah diproses oleh pengguna lain.');
+            }
+
+            $totalKirim = 0;
+            foreach ($distribusi->detail as $det) {
+                $qty = (float) ($qtyMap[$det->id_distribusi_detail] ?? 0);
+                $det->qty_kirim = $qty;
+                $det->save();
+
+                if ($qty <= 0) {
+                    continue;
+                }
+
+                $rincian = $this->stok->pindah(
+                    $distribusi->id_lokasi_asal,
+                    $distribusi->id_lokasi_tujuan,
+                    $det->kd_barang,
+                    $qty,
+                    $distribusi->no_distribusi,
+                    $det->nm_barang
+                );
+
+                foreach ($rincian as $r) {
+                    DistribusiBatch::create([
+                        'id_distribusi_detail' => $det->id_distribusi_detail,
+                        'no_batch' => $r['no_batch'],
+                        'exp_date' => $r['exp_date'],
+                        'qty' => $r['qty'],
+                    ]);
+                }
+                $totalKirim += $qty;
+            }
+
+            if ($totalKirim <= 0) {
+                throw new RuntimeException('Isi minimal satu qty kirim, atau gunakan tombol Tolak.');
+            }
+
+            $fresh->update([
+                'status' => 'dikirim',
+                'id_admin_kirim' => $admin->id_admin,
+                'tgl_kirim' => now(),
+            ]);
+        });
     }
 
     private function sinkronDiam(array $kdBarang): void
