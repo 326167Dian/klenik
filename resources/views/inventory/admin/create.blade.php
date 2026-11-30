@@ -31,6 +31,8 @@
                             <option value="pemilik" {{ old('akses_level') == 'pemilik' ? 'selected' : '' }}>Pemilik</option>
                             <option value="apoteker" {{ old('akses_level') == 'apoteker' ? 'selected' : '' }}>Apoteker</option>
                             <option value="petugas" {{ old('akses_level', 'petugas') == 'petugas' ? 'selected' : '' }}>Petugas</option>
+                            <option value="dokter" {{ old('akses_level') == 'dokter' ? 'selected' : '' }}>Dokter</option>
+                            <option value="perawat" {{ old('akses_level') == 'perawat' ? 'selected' : '' }}>Perawat</option>
                         </select>
                     </div>
                 </div>

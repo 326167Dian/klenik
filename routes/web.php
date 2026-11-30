@@ -32,6 +32,9 @@ use App\Http\Controllers\InventoryDistribusiController;
 use App\Http\Controllers\InventoryReturController;
 use App\Http\Controllers\InventoryPenjaminController;
 use App\Http\Controllers\InventoryBhpController;
+use App\Http\Controllers\InventoryPoliController;
+use App\Http\Controllers\InventoryPasienController;
+use App\Http\Controllers\InventoryPendaftaranController;
 use App\Http\Controllers\InventoryPelangganController;
 use App\Http\Controllers\InventoryCekdarahController;
 use App\Http\Controllers\InventoryKonselingController;
@@ -517,6 +520,49 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
         Route::get('/{bhp}', [InventoryBhpController::class, 'show'])->name('show');
         Route::get('/{bhp}/cetak', [InventoryBhpController::class, 'cetak'])->name('cetak');
         Route::post('/{bhp}/batal', [InventoryBhpController::class, 'batal'])->name('batal');
+    });
+
+    // ===================== KLINIK - TAHAP 1: PENDAFTARAN =====================
+    Route::prefix('poli')->middleware('inventory.module:mpoli')->name('poli.')->group(function () {
+        Route::get('/', [InventoryPoliController::class, 'index'])->name('index');
+        Route::get('/poli/create', [InventoryPoliController::class, 'poliCreate'])->name('poli-create');
+        Route::post('/poli', [InventoryPoliController::class, 'poliStore'])->name('poli-store');
+        Route::get('/poli/{poli}/edit', [InventoryPoliController::class, 'poliEdit'])->name('poli-edit');
+        Route::put('/poli/{poli}', [InventoryPoliController::class, 'poliUpdate'])->name('poli-update');
+        Route::delete('/poli/{poli}', [InventoryPoliController::class, 'poliDestroy'])->name('poli-destroy');
+        Route::get('/dokter/create', [InventoryPoliController::class, 'dokterCreate'])->name('dokter-create');
+        Route::post('/dokter', [InventoryPoliController::class, 'dokterStore'])->name('dokter-store');
+        Route::get('/dokter/{dokter}/edit', [InventoryPoliController::class, 'dokterEdit'])->name('dokter-edit');
+        Route::put('/dokter/{dokter}', [InventoryPoliController::class, 'dokterUpdate'])->name('dokter-update');
+        Route::delete('/dokter/{dokter}', [InventoryPoliController::class, 'dokterDestroy'])->name('dokter-destroy');
+    });
+
+    Route::prefix('pasien')->middleware('inventory.module:pendaftaran')->name('pasien.')->group(function () {
+        Route::get('/', [InventoryPasienController::class, 'index'])->name('index');
+        Route::get('/search', [InventoryPasienController::class, 'search'])->name('search');
+        Route::get('/create', [InventoryPasienController::class, 'create'])->name('create');
+        Route::post('/', [InventoryPasienController::class, 'store'])->name('store');
+        Route::get('/{pasien}', [InventoryPasienController::class, 'show'])->name('show');
+        Route::get('/{pasien}/edit', [InventoryPasienController::class, 'edit'])->name('edit');
+        Route::put('/{pasien}', [InventoryPasienController::class, 'update'])->name('update');
+        Route::get('/{pasien}/kartu', [InventoryPasienController::class, 'kartu'])->name('kartu');
+    });
+
+    Route::prefix('pendaftaran')->middleware('inventory.module:pendaftaran')->name('pendaftaran.')->group(function () {
+        Route::get('/', [InventoryPendaftaranController::class, 'create'])->name('index');
+        Route::get('/baru', [InventoryPendaftaranController::class, 'create'])->name('create');
+        Route::get('/dokter-poli', [InventoryPendaftaranController::class, 'dokterPoli'])->name('dokter-poli');
+        Route::post('/', [InventoryPendaftaranController::class, 'store'])->name('store');
+        Route::get('/{kunjungan}/tiket', [InventoryPendaftaranController::class, 'tiket'])->name('tiket');
+    });
+
+    Route::prefix('antrean')->middleware('inventory.module:antrean')->name('antrean.')->group(function () {
+        Route::get('/', [InventoryPendaftaranController::class, 'antrean'])->name('index');
+        Route::get('/layar', [InventoryPendaftaranController::class, 'display'])->name('display');
+        Route::get('/layar/data', [InventoryPendaftaranController::class, 'displayData'])->name('display-data');
+        Route::post('/{kunjungan}/panggil', [InventoryPendaftaranController::class, 'panggil'])->name('panggil');
+        Route::post('/{kunjungan}/lewati', [InventoryPendaftaranController::class, 'lewati'])->name('lewati');
+        Route::post('/{kunjungan}/batal', [InventoryPendaftaranController::class, 'batal'])->name('batal');
     });
 
     Route::prefix('komisi')->middleware('inventory.module:komisi')->name('komisi.')->group(function () {

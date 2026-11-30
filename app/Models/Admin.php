@@ -61,6 +61,11 @@ class Admin extends Authenticatable
             'catatan' => 'Catatan',
             'kehadiran' => 'Kehadiran Pegawai',
         ],
+        'Klinik' => [
+            'pendaftaran' => 'Pendaftaran',
+            'antrean' => 'Antrean Poli',
+            'mpoli' => 'Poli & Dokter',
+        ],
         'Laporan' => [
             'lapbatch' => 'Laporan Dekat Expired',
             'lpitem' => 'Item Barang',
@@ -103,6 +108,9 @@ class Admin extends Authenticatable
         'distribusi',
         'retur',
         'bhp',
+        'mpoli',
+        'pendaftaran',
+        'antrean',
         'tpk',
         'lpitem',
         'lpbrgmasuk',
@@ -219,6 +227,16 @@ class Admin extends Authenticatable
     public function isApoteker(): bool
     {
         return $this->akses_level === 'apoteker';
+    }
+
+    public function isDokter(): bool
+    {
+        return $this->akses_level === 'dokter';
+    }
+
+    public function isPerawat(): bool
+    {
+        return $this->akses_level === 'perawat';
     }
 
     public function isBlocked(): bool

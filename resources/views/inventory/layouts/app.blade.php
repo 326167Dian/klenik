@@ -143,6 +143,10 @@
             'distribusi' => 'inventory.distribusi.',
             'retur' => 'inventory.retur.',
             'bhp' => 'inventory.bhp.',
+            'pendaftaran' => 'inventory.pendaftaran.',
+            'pasien' => 'inventory.pasien.',
+            'antrean' => 'inventory.antrean.',
+            'mpoli' => 'inventory.poli.',
             'byrkredit' => 'inventory.byrkredit.',
             'shiftkerja' => 'inventory.shiftkerja.',
             'cekdarah' => 'inventory.cekdarah.',
@@ -297,6 +301,10 @@
                             'distribusi' => 'icon-shuffle',
                             'retur' => 'icon-corner-up-left',
                             'bhp' => 'icon-thermometer',
+                            'pendaftaran' => 'icon-user-plus',
+                            'pasien' => 'icon-users',
+                            'antrean' => 'icon-list',
+                            'mpoli' => 'icon-activity',
                             'byrkredit' => 'icon-check-square',
                             'cekdarah' => 'icon-droplet',
                             'shiftkerja' => 'icon-clock',
@@ -326,6 +334,7 @@
                             'Inventory' => 'icon-shopping-bag',
                             'Transaksi' => 'icon-repeat',
                             'Laporan' => 'icon-file-text',
+                            'Klinik' => 'icon-plus-square',
                         ];
 
                         // "Laporan > Komisi Pegawai" & "Evaluasi Pegawai" TIDAK ada di
@@ -371,6 +380,10 @@
                             }
                             if ($groupName === 'Data Master') {
                                 $visibleItems = $visibleItems->merge($extraDataMasterItems);
+                            }
+                            if ($groupName === 'Klinik' && $currentAdmin->hasModuleAccess('pendaftaran')) {
+                                // Data Pasien memakai flag yang sama dengan Pendaftaran
+                                $visibleItems = $visibleItems->merge(['pasien' => 'Data Pasien']);
                             }
                             if ($groupName === 'Transaksi') {
                                 // "Kehadiran Pegawai" TETAP di kolom flag 'kehadiran' milik

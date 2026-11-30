@@ -32,6 +32,8 @@
                         <select class="form-control" name="akses_level" id="akses_level">
                             <option value="pemilik" {{ old('akses_level', $admin->akses_level) == 'pemilik' ? 'selected' : '' }}>Pemilik</option>
                             <option value="apoteker" {{ old('akses_level', $admin->akses_level) == 'apoteker' ? 'selected' : '' }}>Apoteker</option>
+                            <option value="dokter" {{ old('akses_level', $admin->akses_level) == 'dokter' ? 'selected' : '' }}>Dokter</option>
+                            <option value="perawat" {{ old('akses_level', $admin->akses_level) == 'perawat' ? 'selected' : '' }}>Perawat</option>
                             <option value="petugas" {{ old('akses_level', $admin->akses_level) == 'petugas' ? 'selected' : '' }}>Petugas</option>
                         </select>
                     </div>
