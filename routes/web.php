@@ -31,6 +31,7 @@ use App\Http\Controllers\InventoryLokasiController;
 use App\Http\Controllers\InventoryDistribusiController;
 use App\Http\Controllers\InventoryReturController;
 use App\Http\Controllers\InventoryPenjaminController;
+use App\Http\Controllers\InventoryBhpController;
 use App\Http\Controllers\InventoryPelangganController;
 use App\Http\Controllers\InventoryCekdarahController;
 use App\Http\Controllers\InventoryKonselingController;
@@ -496,6 +497,27 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
     });
     // Cek harga per penjamin (JSON) -- terbuka untuk semua admin login, dipakai kasir/resep klinik nanti
     Route::get('/penjamin-cek-harga', [InventoryPenjaminController::class, 'cekHarga'])->name('penjamin.cek-harga');
+
+    // Transaksi > Pemakaian BHP/Alkes per tindakan & ruangan (batal khusus apoteker/pemilik)
+    Route::prefix('bhp')->middleware('inventory.module:bhp')->name('bhp.')->group(function () {
+        Route::get('/', [InventoryBhpController::class, 'index'])->name('index');
+        Route::get('/create', [InventoryBhpController::class, 'create'])->name('create');
+        Route::get('/barang-search', [InventoryBhpController::class, 'barangSearch'])->name('barang-search');
+        Route::get('/rekap', [InventoryBhpController::class, 'rekap'])->name('rekap');
+        Route::post('/', [InventoryBhpController::class, 'store'])->name('store');
+
+        Route::get('/paket', [InventoryBhpController::class, 'paketIndex'])->name('paket.index');
+        Route::get('/paket/create', [InventoryBhpController::class, 'paketCreate'])->name('paket.create');
+        Route::post('/paket', [InventoryBhpController::class, 'paketStore'])->name('paket.store');
+        Route::get('/paket/{paket}/edit', [InventoryBhpController::class, 'paketEdit'])->name('paket.edit');
+        Route::get('/paket/{paket}/items', [InventoryBhpController::class, 'paketItems'])->name('paket.items');
+        Route::put('/paket/{paket}', [InventoryBhpController::class, 'paketUpdate'])->name('paket.update');
+        Route::delete('/paket/{paket}', [InventoryBhpController::class, 'paketDestroy'])->name('paket.destroy');
+
+        Route::get('/{bhp}', [InventoryBhpController::class, 'show'])->name('show');
+        Route::get('/{bhp}/cetak', [InventoryBhpController::class, 'cetak'])->name('cetak');
+        Route::post('/{bhp}/batal', [InventoryBhpController::class, 'batal'])->name('batal');
+    });
 
     Route::prefix('komisi')->middleware('inventory.module:komisi')->name('komisi.')->group(function () {
         Route::get('/', [InventoryKomisiController::class, 'index'])->name('index');

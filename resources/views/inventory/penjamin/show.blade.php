@@ -198,7 +198,7 @@
                                 <td class="text-end">{{ $rp($b->hrgjual_barang) }}</td>
                                 <td class="text-end fw-bold">{{ $rp($h['harga']) }}</td>
                                 <td class="small">
-                                    <span class="badge bg-{{ $h['sumber'] === 'khusus' ? 'info' : ($h['sumber'] === 'margin jenis' ? 'primary' : 'secondary') }}">{{ $h['sumber'] }}</span>
+                                    <span class="badge {{ $h['sumber'] === 'khusus' ? 'bg-info text-white' : ($h['sumber'] === 'margin jenis' ? 'bg-primary text-white' : 'bg-light text-dark border') }}">{{ $h['sumber'] }}</span>
                                     @if ($h['margin'] !== null) {{ $pct($h['margin']) }}% @endif
                                 </td>
                                 <td class="text-end">{{ $rp($h['ditanggung']) }}</td>

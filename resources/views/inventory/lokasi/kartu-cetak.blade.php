@@ -8,6 +8,8 @@
         'penyesuaian' => 'Penyesuaian',
         'retur_pbf' => 'Retur ke PBF',
         'retur_pasien' => 'Retur dari Pasien',
+        'bhp' => 'Pemakaian BHP',
+        'bhp_batal' => 'Batal Pemakaian BHP',
     ];
     $saldo = $saldoAwal;
     $totMasuk = 0;

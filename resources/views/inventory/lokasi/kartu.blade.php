@@ -12,6 +12,8 @@
         'penyesuaian' => 'Penyesuaian',
         'retur_pbf' => 'Retur ke PBF',
         'retur_pasien' => 'Retur dari Pasien',
+        'bhp' => 'Pemakaian BHP',
+        'bhp_batal' => 'Batal Pemakaian BHP',
     ];
     $saldo = $saldoAwal;
 @endphp
@@ -75,6 +77,13 @@
                                         @php $idRt = \App\Models\Retur::where('no_retur', $m->ref)->value('id_retur'); @endphp
                                         @if ($idRt)
                                             <a href="{{ route('inventory.retur.show', $idRt) }}">{{ $m->ref }}</a>
+                                        @else
+                                            {{ $m->ref }}
+                                        @endif
+                                    @elseif ($m->ref && str_starts_with($m->ref, 'PBH-'))
+                                        @php $idPbh = \App\Models\PemakaianBhp::where('no_pemakaian', $m->ref)->value('id_pemakaian_bhp'); @endphp
+                                        @if ($idPbh)
+                                            <a href="{{ route('inventory.bhp.show', $idPbh) }}">{{ $m->ref }}</a>
                                         @else
                                             {{ $m->ref }}
                                         @endif
