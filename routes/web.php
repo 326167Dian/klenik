@@ -30,6 +30,7 @@ use App\Http\Controllers\InventoryCarabayarController;
 use App\Http\Controllers\InventoryLokasiController;
 use App\Http\Controllers\InventoryDistribusiController;
 use App\Http\Controllers\InventoryReturController;
+use App\Http\Controllers\InventoryPenjaminController;
 use App\Http\Controllers\InventoryPelangganController;
 use App\Http\Controllers\InventoryCekdarahController;
 use App\Http\Controllers\InventoryKonselingController;
@@ -477,6 +478,24 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
         Route::post('/{retur}/tolak', [InventoryReturController::class, 'tolak'])->name('tolak');
         Route::post('/{retur}/batal', [InventoryReturController::class, 'batal'])->name('batal');
     });
+
+    // Data Master > Penjamin & Harga (Umum, BPJS, asuransi, perusahaan)
+    Route::prefix('penjamin')->middleware('inventory.module:mpenjamin')->name('penjamin.')->group(function () {
+        Route::get('/', [InventoryPenjaminController::class, 'index'])->name('index');
+        Route::get('/create', [InventoryPenjaminController::class, 'create'])->name('create');
+        Route::post('/', [InventoryPenjaminController::class, 'store'])->name('store');
+        Route::get('/{penjamin}', [InventoryPenjaminController::class, 'show'])->name('show');
+        Route::get('/{penjamin}/edit', [InventoryPenjaminController::class, 'edit'])->name('edit');
+        Route::put('/{penjamin}', [InventoryPenjaminController::class, 'update'])->name('update');
+        Route::delete('/{penjamin}', [InventoryPenjaminController::class, 'destroy'])->name('destroy');
+        Route::post('/{penjamin}/margin', [InventoryPenjaminController::class, 'simpanMargin'])->name('margin');
+        Route::post('/{penjamin}/harga-khusus', [InventoryPenjaminController::class, 'simpanHargaKhusus'])->name('harga-khusus');
+        Route::delete('/{penjamin}/harga-khusus/{harga}', [InventoryPenjaminController::class, 'hapusHargaKhusus'])->name('harga-khusus.hapus');
+        Route::get('/{penjamin}/barang-search', [InventoryPenjaminController::class, 'barangSearch'])->name('barang-search');
+        Route::get('/{penjamin}/cetak', [InventoryPenjaminController::class, 'cetak'])->name('cetak');
+    });
+    // Cek harga per penjamin (JSON) -- terbuka untuk semua admin login, dipakai kasir/resep klinik nanti
+    Route::get('/penjamin-cek-harga', [InventoryPenjaminController::class, 'cekHarga'])->name('penjamin.cek-harga');
 
     Route::prefix('komisi')->middleware('inventory.module:komisi')->name('komisi.')->group(function () {
         Route::get('/', [InventoryKomisiController::class, 'index'])->name('index');
