@@ -38,6 +38,21 @@
                         <a href="{{ route('inventory.pemeriksaan.cetak-resep', $k->id_kunjungan) }}" target="_blank" class="btn btn-sm btn-outline-secondary ms-1">
                             <i class="feather icon-printer"></i> Resep</a>
                     @endif
+                    @php $adm = \Illuminate\Support\Facades\Auth::guard('admin')->user(); @endphp
+                    @if ($adm->rekammedis === 'Y')
+                        <a href="{{ route('inventory.rekam-medis.show', $p->id_pasien) }}" target="_blank" class="btn btn-sm btn-outline-info ms-1"><i class="feather icon-folder"></i> Rekam Medis</a>
+                        <a href="{{ route('inventory.rekam-medis.resume', $k->id_kunjungan) }}" target="_blank" class="btn btn-sm btn-outline-secondary ms-1">Resume</a>
+                        @if ($adm->isDokter())
+                            <div class="btn-group ms-1">
+                                <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">Surat</button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    @foreach (\App\Models\SuratMedis::JENIS as $j => [$lbl])
+                                        <li><a class="dropdown-item" href="{{ route('inventory.rekam-medis.surat.form', ['kunjungan' => $k->id_kunjungan, 'jenis' => $j]) }}">{{ $lbl }}</a></li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+                    @endif
                     <a href="{{ route('inventory.antrean.index') }}" class="btn btn-sm btn-light ms-1">Antrean</a>
                 </div>
             </div>
@@ -238,7 +253,9 @@
         {{-- RIWAYAT --}}
         <div class="col-xl-4">
             <div class="card">
-                <div class="card-header py-2"><h3 class="card-title mb-0">Riwayat Kunjungan</h3></div>
+                <div class="card-header py-2 d-flex justify-content-between align-items-center"><h3 class="card-title mb-0">Riwayat Kunjungan</h3>
+                    @if (\Illuminate\Support\Facades\Auth::guard('admin')->user()->rekammedis === 'Y')<a href="{{ route('inventory.rekam-medis.show', $p->id_pasien) }}" target="_blank" class="small">Lihat semua &raquo;</a>@endif
+                </div>
                 <div class="card-body py-2">
                     @forelse ($riwayat as $r)
                         <div class="riwayat-item">

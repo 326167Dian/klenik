@@ -41,6 +41,7 @@ use App\Http\Controllers\InventoryFarmasiController;
 use App\Http\Controllers\InventoryKasirKlinikController;
 use App\Http\Controllers\InventoryLapKlinikController;
 use App\Http\Controllers\InventoryJasaMedisController;
+use App\Http\Controllers\InventoryRekamMedisController;
 use App\Http\Controllers\InventoryPelangganController;
 use App\Http\Controllers\InventoryCekdarahController;
 use App\Http\Controllers\InventoryKonselingController;
@@ -629,6 +630,16 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
         Route::post('/slip/{bayar}/batal', [InventoryJasaMedisController::class, 'batal'])->name('batal');
         Route::get('/dokter/{dokter}', [InventoryJasaMedisController::class, 'show'])->name('show');
         Route::post('/dokter/{dokter}/bayar', [InventoryJasaMedisController::class, 'bayar'])->name('bayar');
+    });
+
+    Route::prefix('rekam-medis')->middleware('inventory.module:rekammedis')->name('rekam-medis.')->group(function () {
+        Route::get('/', [InventoryRekamMedisController::class, 'index'])->name('index');
+        Route::get('/pasien/{pasien}', [InventoryRekamMedisController::class, 'show'])->name('show');
+        Route::get('/resume/{kunjungan}', [InventoryRekamMedisController::class, 'resume'])->name('resume');
+        Route::get('/surat/cetak/{surat}', [InventoryRekamMedisController::class, 'suratCetak'])->name('surat.cetak');
+        Route::post('/surat/batal/{surat}', [InventoryRekamMedisController::class, 'suratBatal'])->name('surat.batal');
+        Route::get('/surat/buat/{kunjungan}', [InventoryRekamMedisController::class, 'suratForm'])->name('surat.form');
+        Route::post('/surat/buat/{kunjungan}', [InventoryRekamMedisController::class, 'suratStore'])->name('surat.store');
     });
 
     Route::prefix('komisi')->middleware('inventory.module:komisi')->name('komisi.')->group(function () {
