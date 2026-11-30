@@ -318,13 +318,13 @@ class InventoryPemeriksaanController extends Controller
         return response()->json($rows->map(fn ($b) => [
             'kd_barang' => (string) $b->kd_barang,
             'nm_barang' => $b->nm_barang,
-            'zataktif' => $b->zataktif,
+            'zataktif' => $this->teksBersih($b->zataktif),
             'dosis' => $b->dosis,
             'satuan' => $b->sat_barang,
             'jenisobat' => $b->jenisobat,
             'saldo' => (float) $b->saldo,
             'harga' => $penjamin ? $this->harga->harga($b, $penjamin)['harga'] : (float) $b->hrgjual_barang,
-            'alergi' => $this->cocokAlergi($alergi, $b->nm_barang . ' ' . $b->zataktif),
+            'alergi' => $this->cocokAlergi($alergi, $b->nm_barang . ' ' . $this->teksBersih($b->zataktif)),
         ]));
     }
 
@@ -363,6 +363,14 @@ class InventoryPemeriksaanController extends Controller
                     'satuan' => $d->satuan, 'qty' => $d->qty, 'harga' => $d->harga])->values(),
             ])->values() : [],
         ];
+    }
+
+    /** Data zat aktif di master barang kadang berisi HTML dari editor (mis. <p>&nbsp;). */
+    private function teksBersih(?string $html): string
+    {
+        $t = html_entity_decode(strip_tags((string) $html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return trim(preg_replace('/\s+/u', ' ', str_replace("\u{00A0}", ' ', $t)));
     }
 
     /** "Amoksisilin, sulfa; seafood" -> ['amoksisilin', 'sulfa', 'seafood'] */

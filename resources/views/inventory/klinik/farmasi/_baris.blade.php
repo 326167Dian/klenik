@@ -6,7 +6,7 @@
     if ($r->pasien->alergi && $b) {
         foreach (preg_split('/[,;\/]/', mb_strtolower($r->pasien->alergi)) as $tok) {
             $tok = trim($tok);
-            if (mb_strlen($tok) >= 3 && str_contains(mb_strtolower($d->nm_barang . ' ' . $b->zataktif), $tok)) {
+            if (mb_strlen($tok) >= 3 && str_contains(mb_strtolower($d->nm_barang . ' ' . strip_tags((string) $b->zataktif)), $tok)) {
                 $alergiCocok = true;
             }
         }
@@ -15,7 +15,8 @@
 <tr class="{{ $alergiCocok ? 'table-danger' : '' }}">
     <td>
         {{ $d->id_racikan ? '— ' : '' }}<b>{{ $d->nm_barang }}</b>
-        @if ($b && $b->zataktif)<br><small class="text-muted">{{ $b->zataktif }}</small>@endif
+        @php $zat = $b ? trim(preg_replace('/\s+/u', ' ', str_replace("\u{00A0}", ' ', html_entity_decode(strip_tags((string) $b->zataktif), ENT_QUOTES | ENT_HTML5, 'UTF-8')))) : ''; @endphp
+        @if ($zat !== '')<br><small class="text-muted">{{ $zat }}</small>@endif
         @if ($alergiCocok)<br><span class="badge bg-danger">COCOK DENGAN ALERGI PASIEN</span>@endif
         @if ($d->catatan)<br><small class="text-warning">{{ $d->catatan }}</small>@endif
     </td>
