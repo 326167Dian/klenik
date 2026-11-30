@@ -145,7 +145,9 @@ class InventoryJasaMedisController extends Controller
             return back()->with('error', 'Sebagian tagihan baru saja dibayar oleh petugas lain. Muat ulang halaman.');
         }
 
-        return redirect()->route('inventory.jasa-medis.slip', $b->id_bayar)->with('success', "Pembayaran jasa medis {$b->no_bayar} tersimpan.");
+        return redirect()->route('inventory.jasa-medis.show', ['dokter' => $dokter->id_dokter, 'awal' => $v['awal'], 'akhir' => $v['akhir']])
+            ->with('success', "Pembayaran jasa medis {$b->no_bayar} tersimpan (Rp " . number_format($b->dibayar, 0, ',', '.') . ').')
+            ->with('cetak_slip', $b->id_bayar);
     }
 
     public function slip(BayarJasaMedis $bayar)

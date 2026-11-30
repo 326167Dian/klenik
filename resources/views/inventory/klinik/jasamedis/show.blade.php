@@ -63,6 +63,9 @@
 @endsection
 
 @push('scripts')
+@if (session('cetak_slip'))
+<script>window.open(@json(route('inventory.jasa-medis.slip', session('cetak_slip'))), '_blank');</script>
+@endif
 <script>
 (function () {
     const f = document.getElementById('formJm'); if (!f || !document.getElementById('tPilih')) return;
