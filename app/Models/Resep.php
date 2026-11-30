@@ -21,10 +21,72 @@ class Resep extends Model
 
     protected $fillable = [
         'no_resep', 'id_kunjungan', 'id_pemeriksaan', 'id_pasien', 'id_dokter', 'id_lokasi_depo', 'id_penjamin',
-        'tgl_resep', 'status', 'catatan_dokter',
+        'tgl_resep', 'status', 'catatan_dokter', 'hasil_telaah', 'telaah', 'catatan_telaah', 'id_admin_telaah', 'waktu_telaah',
+        'id_admin_siap', 'waktu_siap', 'id_admin_serah', 'waktu_serah', 'nm_penerima', 'hubungan_penerima', 'pio', 'alasan_batal', 'total',
     ];
 
-    protected $casts = ['tgl_resep' => 'datetime'];
+    /** Checklist telaah resep (Permenkes 73/2016 & 26/2020): administratif, farmasetik, klinis. */
+    public const TELAAH = [
+        'Administratif' => [
+            'identitas_pasien' => 'Nama, umur, jenis kelamin, BB pasien jelas',
+            'identitas_dokter' => 'Nama dokter, SIP, paraf/tanda tangan',
+            'tanggal' => 'Tanggal penulisan resep',
+        ],
+        'Farmasetik' => [
+            'nama_kekuatan' => 'Nama obat, bentuk & kekuatan sediaan',
+            'jumlah' => 'Jumlah obat sesuai',
+            'stabilitas' => 'Stabilitas & kompatibilitas (racikan)',
+            'aturan_pakai' => 'Aturan & cara pakai jelas',
+        ],
+        'Klinis' => [
+            'indikasi_dosis' => 'Ketepatan indikasi & dosis',
+            'duplikasi' => 'Tidak ada duplikasi pengobatan',
+            'alergi' => 'Tidak ada riwayat alergi / ROTD terhadap obat',
+            'interaksi' => 'Tidak ada interaksi obat yang bermakna',
+            'kontraindikasi' => 'Tidak ada kontraindikasi',
+        ],
+    ];
+
+    /** Checklist Pelayanan Informasi Obat saat penyerahan. */
+    public const PIO = [
+        'nama_kegunaan' => 'Nama & kegunaan obat',
+        'cara_pakai' => 'Cara, waktu & lama penggunaan',
+        'efek_samping' => 'Efek samping yang mungkin & cara mengatasi',
+        'penyimpanan' => 'Cara penyimpanan',
+        'pantangan' => 'Makanan/minuman/aktivitas yang dihindari',
+        'konfirmasi' => 'Pasien mengulang kembali informasi (konfirmasi paham)',
+    ];
+
+    protected $casts = [
+        'tgl_resep' => 'datetime',
+        'waktu_telaah' => 'datetime',
+        'waktu_siap' => 'datetime',
+        'waktu_serah' => 'datetime',
+        'telaah' => 'array',
+        'pio' => 'array',
+        'total' => 'double',
+    ];
+
+    public function penelaah()
+    {
+        return $this->belongsTo(Admin::class, 'id_admin_telaah', 'id_admin');
+    }
+
+    public function penyiap()
+    {
+        return $this->belongsTo(Admin::class, 'id_admin_siap', 'id_admin');
+    }
+
+    public function penyerah()
+    {
+        return $this->belongsTo(Admin::class, 'id_admin_serah', 'id_admin');
+    }
+
+    /** Menit dari resep dikirim dokter sampai diserahkan. */
+    public function waktuTunggu(): ?int
+    {
+        return $this->waktu_serah ? (int) $this->tgl_resep->diffInMinutes($this->waktu_serah) : null;
+    }
 
     public function detail()
     {

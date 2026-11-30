@@ -14,6 +14,8 @@
         'retur_pasien' => 'Retur dari Pasien',
         'bhp' => 'Pemakaian BHP',
         'bhp_batal' => 'Batal Pemakaian BHP',
+        'resep' => 'Resep Pasien',
+        'resep_batal' => 'Batal Penyiapan Resep',
     ];
     $saldo = $saldoAwal;
 @endphp
@@ -77,6 +79,13 @@
                                         @php $idRt = \App\Models\Retur::where('no_retur', $m->ref)->value('id_retur'); @endphp
                                         @if ($idRt)
                                             <a href="{{ route('inventory.retur.show', $idRt) }}">{{ $m->ref }}</a>
+                                        @else
+                                            {{ $m->ref }}
+                                        @endif
+                                    @elseif ($m->ref && str_starts_with($m->ref, 'RSP-'))
+                                        @php $idRsp = \App\Models\Resep::where('no_resep', $m->ref)->value('id_resep'); @endphp
+                                        @if ($idRsp)
+                                            <a href="{{ route('inventory.farmasi.show', $idRsp) }}">{{ $m->ref }}</a>
                                         @else
                                             {{ $m->ref }}
                                         @endif

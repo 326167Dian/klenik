@@ -10,6 +10,8 @@
         'retur_pasien' => 'Retur dari Pasien',
         'bhp' => 'Pemakaian BHP',
         'bhp_batal' => 'Batal Pemakaian BHP',
+        'resep' => 'Resep Pasien',
+        'resep_batal' => 'Batal Penyiapan Resep',
     ];
     $saldo = $saldoAwal;
     $totMasuk = 0;

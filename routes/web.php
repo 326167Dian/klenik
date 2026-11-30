@@ -37,6 +37,7 @@ use App\Http\Controllers\InventoryPasienController;
 use App\Http\Controllers\InventoryPendaftaranController;
 use App\Http\Controllers\InventoryPemeriksaanController;
 use App\Http\Controllers\InventoryKlinisController;
+use App\Http\Controllers\InventoryFarmasiController;
 use App\Http\Controllers\InventoryPelangganController;
 use App\Http\Controllers\InventoryCekdarahController;
 use App\Http\Controllers\InventoryKonselingController;
@@ -588,6 +589,18 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
         Route::post('/icd', [InventoryKlinisController::class, 'icdStore'])->name('icd-store');
         Route::post('/icd/import', [InventoryKlinisController::class, 'icdImport'])->name('icd-import');
         Route::post('/icd/{icd}/toggle', [InventoryKlinisController::class, 'icdToggle'])->name('icd-toggle');
+    });
+
+    // ===================== KLINIK - TAHAP 3: FARMASI =====================
+    Route::prefix('farmasi')->middleware('inventory.module:farmasi')->name('farmasi.')->group(function () {
+        Route::get('/', [InventoryFarmasiController::class, 'index'])->name('index');
+        Route::get('/{resep}', [InventoryFarmasiController::class, 'show'])->name('show');
+        Route::post('/{resep}/telaah', [InventoryFarmasiController::class, 'telaah'])->name('telaah');
+        Route::post('/{resep}/siapkan', [InventoryFarmasiController::class, 'siapkan'])->name('siapkan');
+        Route::post('/{resep}/serahkan', [InventoryFarmasiController::class, 'serahkan'])->name('serahkan');
+        Route::post('/{resep}/batal', [InventoryFarmasiController::class, 'batal'])->name('batal');
+        Route::post('/{resep}/batal-siap', [InventoryFarmasiController::class, 'batalSiap'])->name('batal-siap');
+        Route::get('/{resep}/etiket', [InventoryFarmasiController::class, 'etiket'])->name('etiket');
     });
 
     Route::prefix('komisi')->middleware('inventory.module:komisi')->name('komisi.')->group(function () {
