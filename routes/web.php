@@ -35,6 +35,8 @@ use App\Http\Controllers\InventoryBhpController;
 use App\Http\Controllers\InventoryPoliController;
 use App\Http\Controllers\InventoryPasienController;
 use App\Http\Controllers\InventoryPendaftaranController;
+use App\Http\Controllers\InventoryPemeriksaanController;
+use App\Http\Controllers\InventoryKlinisController;
 use App\Http\Controllers\InventoryPelangganController;
 use App\Http\Controllers\InventoryCekdarahController;
 use App\Http\Controllers\InventoryKonselingController;
@@ -563,6 +565,29 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
         Route::post('/{kunjungan}/panggil', [InventoryPendaftaranController::class, 'panggil'])->name('panggil');
         Route::post('/{kunjungan}/lewati', [InventoryPendaftaranController::class, 'lewati'])->name('lewati');
         Route::post('/{kunjungan}/batal', [InventoryPendaftaranController::class, 'batal'])->name('batal');
+    });
+
+    // ===================== KLINIK - TAHAP 2: PEMERIKSAAN & E-RESEP =====================
+    Route::prefix('pemeriksaan')->middleware('inventory.module:pemeriksaan')->name('pemeriksaan.')->group(function () {
+        Route::get('/', [InventoryPemeriksaanController::class, 'index'])->name('index');
+        Route::get('/icd-search', [InventoryPemeriksaanController::class, 'icdSearch'])->name('icd-search');
+        Route::get('/{kunjungan}', [InventoryPemeriksaanController::class, 'show'])->name('show');
+        Route::post('/{kunjungan}/ttv', [InventoryPemeriksaanController::class, 'simpanTtv'])->name('ttv');
+        Route::post('/{kunjungan}', [InventoryPemeriksaanController::class, 'simpan'])->name('simpan');
+        Route::get('/{kunjungan}/obat-search', [InventoryPemeriksaanController::class, 'obatSearch'])->name('obat-search');
+        Route::get('/{kunjungan}/cetak-resep', [InventoryPemeriksaanController::class, 'cetakResep'])->name('cetak-resep');
+    });
+
+    Route::prefix('klinis')->middleware('inventory.module:mklinis')->name('klinis.')->group(function () {
+        Route::get('/', [InventoryKlinisController::class, 'index'])->name('index');
+        Route::get('/tindakan/create', [InventoryKlinisController::class, 'tindakanCreate'])->name('tindakan-create');
+        Route::post('/tindakan', [InventoryKlinisController::class, 'tindakanStore'])->name('tindakan-store');
+        Route::get('/tindakan/{tindakan}/edit', [InventoryKlinisController::class, 'tindakanEdit'])->name('tindakan-edit');
+        Route::put('/tindakan/{tindakan}', [InventoryKlinisController::class, 'tindakanUpdate'])->name('tindakan-update');
+        Route::delete('/tindakan/{tindakan}', [InventoryKlinisController::class, 'tindakanDestroy'])->name('tindakan-destroy');
+        Route::post('/icd', [InventoryKlinisController::class, 'icdStore'])->name('icd-store');
+        Route::post('/icd/import', [InventoryKlinisController::class, 'icdImport'])->name('icd-import');
+        Route::post('/icd/{icd}/toggle', [InventoryKlinisController::class, 'icdToggle'])->name('icd-toggle');
     });
 
     Route::prefix('komisi')->middleware('inventory.module:komisi')->name('komisi.')->group(function () {

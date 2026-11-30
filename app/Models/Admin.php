@@ -64,7 +64,9 @@ class Admin extends Authenticatable
         'Klinik' => [
             'pendaftaran' => 'Pendaftaran',
             'antrean' => 'Antrean Poli',
+            'pemeriksaan' => 'Pemeriksaan Dokter',
             'mpoli' => 'Poli & Dokter',
+            'mklinis' => 'Tindakan & Diagnosa',
         ],
         'Laporan' => [
             'lapbatch' => 'Laporan Dekat Expired',
@@ -111,6 +113,8 @@ class Admin extends Authenticatable
         'mpoli',
         'pendaftaran',
         'antrean',
+        'pemeriksaan',
+        'mklinis',
         'tpk',
         'lpitem',
         'lpbrgmasuk',

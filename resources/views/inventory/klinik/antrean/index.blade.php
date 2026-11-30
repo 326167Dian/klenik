@@ -64,6 +64,12 @@
                                 <td class="small text-nowrap">{{ $k->waktu_daftar->format('H:i') }}</td>
                                 <td><span class="badge bg-{{ $k->statusWarna() }}">{{ $k->statusLabel() }}</span></td>
                                 <td class="text-nowrap">
+                                    @if ($bisaPeriksa && $k->status !== 'batal')
+                                        <a href="{{ route('inventory.pemeriksaan.show', $k->id_kunjungan) }}"
+                                            class="btn btn-sm {{ in_array($k->status, ['menunggu', 'dipanggil', 'diperiksa']) ? 'btn-success' : 'btn-outline-info' }}">
+                                            <i class="feather icon-clipboard"></i> {{ in_array($k->status, ['menunggu', 'dipanggil', 'diperiksa']) ? 'Periksa' : 'Lihat' }}
+                                        </a>
+                                    @endif
                                     @if (in_array($k->status, ['menunggu', 'dipanggil']))
                                         <form action="{{ route('inventory.antrean.panggil', $k->id_kunjungan) }}" method="POST" class="d-inline">
                                             @csrf
@@ -95,7 +101,7 @@
                     </tbody>
                 </table>
             </div>
-            <small class="text-muted">Tombol <b>Periksa</b> untuk dokter akan muncul di sini setelah modul pemeriksaan (tahap 2) selesai.</small>
+            <small class="text-muted">Tombol <b>Periksa</b> membuka layar pemeriksaan (TTV oleh perawat; SOAP, diagnosa &amp; resep oleh dokter).</small>
         </div>
     </div>
 @endsection

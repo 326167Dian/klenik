@@ -144,6 +144,7 @@ class InventoryPendaftaranController extends Controller
             'poli' => Poli::aktif()->orderBy('kd_poli')->get(),
             'dokter' => Dokter::aktif()->orderBy('nm_dokter')->get(),
             'rekap' => $data->groupBy('status')->map->count(),
+            'bisaPeriksa' => $admin->hasModuleAccess('pemeriksaan'),
         ]);
     }
 
