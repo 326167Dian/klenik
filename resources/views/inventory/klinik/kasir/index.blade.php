@@ -58,13 +58,13 @@
                 @php $ok = $lunas->where('status', 'lunas'); @endphp
                 <span class="badge bg-success fs-6">Transaksi: {{ $ok->count() }}</span>
                 <span class="badge bg-primary fs-6">Total tagihan: {{ $rp($ok->sum('total')) }}</span>
-                <span class="badge bg-secondary fs-6">Dibayar pasien: {{ $rp($ok->sum('dibayar_pasien')) }}</span>
+                <span class="badge bg-secondary text-dark fs-6">Dibayar pasien: {{ $rp($ok->sum('dibayar_pasien')) }}</span>
                 <span class="badge bg-warning text-dark fs-6">Ditanggung penjamin: {{ $rp($ok->sum('ditanggung')) }}</span>
             </div>
             <div class="table-responsive">
                 <table class="table table-sm table-bordered align-middle" id="example1">
                     <thead>
-                        <tr><th>No Tagihan</th><th>Jam</th><th>Pasien</th><th>Penjamin</th><th class="text-end">Total</th><th class="text-end">Pasien</th><th>Cara Bayar</th><th>Kasir</th><th>Status</th><th></th></tr>
+                        <tr><th>No Tagihan</th><th>Jam</th><th>Pasien</th><th>Penjamin</th><th class="text-end">Total</th><th class="text-end">Dibayar</th><th>Cara Bayar</th><th>Kasir</th><th>Status</th><th></th></tr>
                     </thead>
                     <tbody>
                         @foreach ($lunas as $t)

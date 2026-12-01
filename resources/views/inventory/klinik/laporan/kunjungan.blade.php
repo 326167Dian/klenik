@@ -18,7 +18,7 @@
         <span class="badge bg-primary fs-6">Kunjungan: {{ (int) $ringkas->total - (int) $ringkas->batal }}</span>
         <span class="badge bg-info fs-6">Pasien unik: {{ (int) $ringkas->pasien }}</span>
         <span class="badge bg-success fs-6">Pasien baru: {{ (int) $ringkas->baru }}</span>
-        <span class="badge bg-secondary fs-6">Pasien lama: {{ (int) $ringkas->lama }}</span>
+        <span class="badge bg-secondary text-dark fs-6">Pasien lama: {{ (int) $ringkas->lama }}</span>
         <span class="badge bg-dark fs-6">Selesai: {{ (int) $ringkas->selesai }}</span>
         <span class="badge bg-danger fs-6">Batal: {{ (int) $ringkas->batal }}</span>
         <span class="badge bg-light text-dark fs-6">L: {{ $perJk['L'] ?? 0 }} · P: {{ $perJk['P'] ?? 0 }}</span>

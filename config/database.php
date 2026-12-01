@@ -57,9 +57,12 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            // Referensikan konstanta PDO::MYSQL_ATTR_SSL_CA HANYA bila SSL CA diisi,
+            // agar pada PHP 8.4+/8.5 (konstanta ini deprecated) tidak ada notice yang
+            // bocor ke output JSON saat SSL tidak dipakai. Tetap kompatibel dengan PHP 8.2.
+            'options' => extension_loaded('pdo_mysql') && env('MYSQL_ATTR_SSL_CA')
+                ? [PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA')]
+                : [],
         ],
 
         'mariadb' => [
@@ -77,9 +80,12 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            // Referensikan konstanta PDO::MYSQL_ATTR_SSL_CA HANYA bila SSL CA diisi,
+            // agar pada PHP 8.4+/8.5 (konstanta ini deprecated) tidak ada notice yang
+            // bocor ke output JSON saat SSL tidak dipakai. Tetap kompatibel dengan PHP 8.2.
+            'options' => extension_loaded('pdo_mysql') && env('MYSQL_ATTR_SSL_CA')
+                ? [PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA')]
+                : [],
         ],
 
         'pgsql' => [

@@ -19,7 +19,7 @@
                 </div>
                 <div class="col-md-4">
                     NIK {{ $p->nik ?? '-' }}<br>
-                    {{ $p->tempat_lahir }}{{ $p->tgl_lahir ? ', ' . \Carbon\Carbon::parse($p->tgl_lahir)->format('d-m-Y') : '' }} · {{ $p->pekerjaan ?? '-' }}<br>
+                    {{ collect([$p->tempat_lahir, $p->tgl_lahir ? \Carbon\Carbon::parse($p->tgl_lahir)->format('d-m-Y') : null])->filter()->implode(', ') ?: '-' }} · {{ $p->pekerjaan ?? '-' }}<br>
                     {{ $p->alamat ?? '-' }} · {{ $p->tlp ?? '-' }}
                 </div>
                 <div class="col-md-4">

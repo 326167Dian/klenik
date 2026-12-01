@@ -11,7 +11,7 @@
     <div class="d-flex flex-wrap gap-2 mb-3">
         <span class="badge bg-primary fs-6">Tagihan: {{ (int) $ringkas->jml }}</span>
         <span class="badge bg-success fs-6">Total: Rp {{ $rp($ringkas->total) }}</span>
-        <span class="badge bg-secondary fs-6">Jasa bersih: Rp {{ $rp($ringkas->tindakan + $ringkas->lain - $ringkas->diskon) }}</span>
+        <span class="badge bg-secondary text-dark fs-6">Jasa bersih: Rp {{ $rp($ringkas->tindakan + $ringkas->lain - $ringkas->diskon) }}</span>
         <span class="badge bg-info fs-6">Obat: Rp {{ $rp($ringkas->obat) }}</span>
         <span class="badge bg-dark fs-6">Dibayar pasien: Rp {{ $rp($ringkas->pasien) }}</span>
         <span class="badge bg-warning text-dark fs-6">Ditanggung penjamin: Rp {{ $rp($ringkas->ditanggung) }}</span>
