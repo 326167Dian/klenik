@@ -55,6 +55,7 @@ class InventoryPasienController extends Controller
             'id_pasien' => $p->id_pasien,
             'no_rm' => $p->no_rm,
             'nm_pasien' => $p->nm_pasien,
+            'nik' => $p->nik,
             'jk' => $p->jk,
             'umur' => $p->umur(),
             'tgl_lahir' => optional($p->tgl_lahir)->format('d-m-Y'),

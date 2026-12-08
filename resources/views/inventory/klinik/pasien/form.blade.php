@@ -25,7 +25,20 @@
                     </div>
                     <div class="col-md-3 mb-3">
                         <label>NIK</label>
-                        <input type="text" name="nik" maxlength="16" inputmode="numeric" class="form-control" value="{{ old('nik', $pasien->nik) }}">
+                        <input type="text" name="nik" id="nik" maxlength="16" inputmode="numeric" class="form-control" value="{{ old('nik', $pasien->nik) }}" autocomplete="off">
+                        <small class="text-muted" id="nik-status">Ketik NIK lalu Enter untuk cek pasien lama.</small>
+                    </div>
+                    <div class="col-12 d-none" id="nik-found">
+                        <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <b>NIK ini sudah terdaftar sebagai pasien.</b><br>
+                                <span id="nik-found-info"></span>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a href="#" id="nik-found-lihat" class="btn btn-sm btn-outline-secondary">Lihat Data</a>
+                                <a href="#" id="nik-found-pakai" class="btn btn-sm btn-primary">Gunakan pasien ini &rarr; Daftar Kunjungan</a>
+                            </div>
+                        </div>
                     </div>
                     <div class="col-md-2 mb-3">
                         <label>Jenis Kelamin *</label>
@@ -97,3 +110,70 @@
         </div>
     </form>
 @endsection
+
+@push('scripts')
+<script>
+    // Cek NIK ke data pasien yang sudah tersimpan (seperti pencarian NIK di eClinic):
+    // Enter atau 16 digit -> cari; jika ada, tawarkan pakai pasien lama agar tidak dobel.
+    (function () {
+        const nik = document.getElementById('nik');
+        if (! nik) return;
+        const status = document.getElementById('nik-status');
+        const box = document.getElementById('nik-found');
+        const info = document.getElementById('nik-found-info');
+        const lihat = document.getElementById('nik-found-lihat');
+        const pakai = document.getElementById('nik-found-pakai');
+        const searchUrl = @json(route('inventory.pasien.search'));
+        const showUrl = @json(route('inventory.pasien.show', '__ID__'));
+        const daftarUrl = @json(route('inventory.pendaftaran.create', ['pasien' => '__ID__']));
+        const pasienIni = @json($pasien->exists ? $pasien->id_pasien : null);
+        let terakhir = '';
+
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+        async function cek(pindahFokus) {
+            const v = nik.value.replace(/\D/g, '');
+            nik.value = v;
+            if (v.length === 16 && v === terakhir && ! pindahFokus) return; // sudah dicek, hasil tetap
+            box.classList.add('d-none');
+            if (v.length !== 16) {
+                terakhir = '';
+                status.className = v.length ? 'text-danger' : 'text-muted';
+                status.textContent = v.length ? 'NIK harus 16 digit (sekarang ' + v.length + ').' : 'Ketik NIK lalu Enter untuk cek pasien lama.';
+                return;
+            }
+            terakhir = v;
+            status.className = 'text-muted';
+            status.textContent = 'Mengecek data pasien…';
+            try {
+                const res = await fetch(searchUrl + '?q=' + encodeURIComponent(v), { headers: { 'Accept': 'application/json' } });
+                const rows = res.ok ? await res.json() : [];
+                const p = rows.find(r => r.nik === v && r.id_pasien !== pasienIni);
+                if (p) {
+                    info.innerHTML = 'RM <b>' + esc(p.no_rm) + '</b> · ' + esc(p.nm_pasien) + ' (' + (p.jk === 'P' ? 'P' : 'L') + (p.umur ? ', ' + esc(p.umur) : '') + ')'
+                        + (p.tgl_lahir ? ' · Lahir ' + esc(p.tgl_lahir) : '')
+                        + (p.alamat ? '<br>' + esc(p.alamat) : '')
+                        + (p.kunjungan_terakhir ? '<br><small>Kunjungan terakhir: ' + esc(p.kunjungan_terakhir) + '</small>' : '');
+                    lihat.href = showUrl.replace('__ID__', p.id_pasien);
+                    pakai.href = daftarUrl.replace('__ID__', p.id_pasien);
+                    box.classList.remove('d-none');
+                    status.className = 'text-danger';
+                    status.textContent = 'Sudah terdaftar — jangan buat pasien ganda.';
+                    pakai.focus();
+                } else {
+                    status.className = 'text-success';
+                    status.textContent = '✓ NIK belum terdaftar, lanjutkan isi data pasien baru.';
+                    if (pindahFokus) document.querySelector('[name=jk]')?.focus();
+                }
+            } catch (e) {
+                status.className = 'text-muted';
+                status.textContent = 'Gagal mengecek NIK, silakan lanjutkan.';
+            }
+        }
+
+        nik.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cek(true); } });
+        nik.addEventListener('input', () => { if (nik.value.replace(/\D/g, '').length === 16) cek(false); else { box.classList.add('d-none'); terakhir = ''; } });
+        nik.addEventListener('blur', () => cek(false));
+    })();
+</script>
+@endpush

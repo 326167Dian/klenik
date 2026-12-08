@@ -93,12 +93,9 @@ use App\Http\Controllers\InventoryJurnalkasController;
 use App\Http\Controllers\InventoryLpitemController;
 use App\Http\Controllers\InventoryLpbrgmasukController;
 
-// Fitur 'E-Commerce' (tabel fitur, lihat Fitur::isEcommerceAktif()) menentukan
-// tampilan awal domain: aktif -> /home-page (toko online), nonaktif ->
-// /inventory. Diatur lewat halaman inventory/Pengaturan Fitur.
-Route::get('/', function () {
-    return redirect(\App\Models\Fitur::isEcommerceAktif() ? route('home-page') : '/inventory');
-});
+// Halaman depan domain = website profil klinik (Klinik Jakamulya & Diva Skincare).
+// Toko online tetap di /home-page (bila fitur E-Commerce aktif), staf login di /staf.
+Route::get('/', [\App\Http\Controllers\KlinikHomeController::class, 'index'])->name('klinik.home');
 
 // Auto SEO -- sitemap, robots.txt & file kunci IndexNow. Selalu aktif.
 Route::get('sitemap.xml', [\App\Http\Controllers\SeoController::class, 'sitemap'])->name('seo.sitemap');
