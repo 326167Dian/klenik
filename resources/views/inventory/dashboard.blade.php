@@ -7,7 +7,7 @@
         <div class="card-body">
             <h5 class="mb-2">Hai, {{ auth('admin')->user()->nama_lengkap }} 👋</h5>
             <p class="mb-0 text-muted">
-                Selamat datang di Sistem Inventory Apotek. Silakan pilih menu di sebelah kiri untuk mengelola
+                Selamat datang di Sistem Inventory Klinik. Silakan pilih menu di sebelah kiri untuk mengelola
                 aplikasi.
             </p>
         </div>
