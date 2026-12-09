@@ -23,7 +23,8 @@ return [
     'instagram_diva' => 'https://www.instagram.com/diva_skincare12/',
 
     'jam_buka' => [
-        ['Klinik Umum', 'Setiap hari, 09.00 – 21.00'],
+        ['Klinik Umum', 'Senin – Sabtu: pagi 08.00 – 11.00 · sore 16.00 – 21.00'],
+        ['', 'Minggu: sore 16.00 – 21.00'],
         ['Poli Gigi', 'Senin – Jumat 16.30 – 21.00'],
         ['', 'Sabtu 10.00 – 14.00 · Minggu 16.30 – 21.00'],
         ['Diva Skincare', 'Dengan janji temu via WhatsApp'],
