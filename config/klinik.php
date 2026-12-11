@@ -2,85 +2,94 @@
 
 /*
 |--------------------------------------------------------------------------
-| Profil Website Klinik (halaman depan "/")
+| Profil Website Klinik (halaman depan "/") — Klinik BTN Medical Center
 |--------------------------------------------------------------------------
 |
-| Data yang tampil di halaman depan klinik. Nama, alamat & telepon diambil
-| dari Company Setting bila sudah diisi; nilai di bawah dipakai sebagai cadangan.
-| Nomor WhatsApp ditulis format internasional tanpa "+" (62812...).
+| Semua teks halaman depan diambil dari file ini (nama, alamat, telepon,
+| layanan, jadwal dokter). Nomor WhatsApp ditulis format internasional
+| tanpa "+" (62813...). Foto ada di public/images/klinik/btn-*.jpg.
 |
 */
 
 return [
-    'nama' => env('KLINIK_NAMA', 'Klinik Jakamulya'),
-    'tagline' => 'Klinik Umum · Gigi · Laboratorium · Kecantikan',
-    'alamat' => 'Jl. Cikunir Raya No. 29 RT 01/02, Jaka Mulya, Bekasi Selatan, Kota Bekasi 17146',
-    'maps_query' => 'Klinik Jakamulya, Jl. Cikunir Raya No.29, Jaka Mulya, Bekasi Selatan',
+    'nama' => env('KLINIK_NAMA', 'Klinik BTN Medical Center'),
+    'jenis' => 'Klinik Pratama Rawat Inap',
+    'tagline' => 'IGD 24 Jam · Rawat Inap · Poli Umum, Gigi & Spesialis',
+    'semboyan' => 'Klinik BTN "CEGAT" — Cepat, Tanggap, Akurat',
+    'no_sertifikat' => '02202066828520007',
+    'alamat' => 'Jl. Kemiri Timur No. 06 RT 01/RW 03, Ds. Kemiri Timur, Kec. Subah, Kab. Batang, Jawa Tengah 51262',
+    'kota' => 'Subah, Batang',
+    // Koordinat dari Google Maps "Klinik BTN Medical Center"
+    'maps_query' => '-6.9591878,109.9114145',
+    'maps_link' => 'https://www.google.com/maps/search/?api=1&query=Klinik+BTN+Medical+Center+Subah+Batang',
 
-    'wa_klinik' => env('KLINIK_WA', '6281298798260'),       // informasi pelayanan klinik & poli gigi
-    'wa_diva' => env('KLINIK_WA_DIVA', '6281289277647'),    // Diva Skincare
-    'telepon_tampil' => '0812 9879 8260',
-    'instagram_diva' => 'https://www.instagram.com/diva_skincare12/',
+    'wa_klinik' => env('KLINIK_WA', '6281350000180'),
+    'telepon_tampil' => '0813-5000-0180',
+    'instagram' => 'https://www.instagram.com/klinikbtn/',
+    'tiktok' => 'https://www.tiktok.com/@klinikbtn',
+
+    'pemilik' => ['nama' => 'dr. Miftakhul Huda, M.H., IVO-K', 'peran' => 'Pemilik & Dokter Umum'],
+    'apoteker' => ['nama' => 'apt. Agus Wahyudi, S.Farm', 'peran' => 'Apoteker Penanggung Jawab', 'sipa' => 'NR 33252604003011'],
 
     'jam_buka' => [
-        ['Klinik Umum', 'Senin – Sabtu: pagi 08.00 – 11.00 · sore 16.00 – 21.00'],
-        ['', 'Minggu: sore 16.00 – 21.00'],
-        ['Poli Gigi', 'Senin – Jumat 16.30 – 21.00'],
-        ['', 'Sabtu 10.00 – 14.00 · Minggu 16.30 – 21.00'],
-        ['Diva Skincare', 'Dengan janji temu via WhatsApp'],
+        ['IGD', '24 jam, setiap hari'],
+        ['Rawat Inap', '24 jam, setiap hari'],
+        ['Poli Umum', 'Setiap hari, 24 jam (3 shift dokter)'],
+        ['Poli Gigi', 'Setiap hari 16.00 – 20.00'],
+        ['Poli Spesialis', 'Sesuai jadwal dokter (lihat Jadwal Dokter)'],
     ],
 
-    // Dipakai bila data dokter di aplikasi (menu Dokter) belum diisi
-    'dokter_cadangan' => [
-        ['nama' => 'dr. Agus Supriatna', 'peran' => 'Dokter Umum · Diva Skincare'],
-        ['nama' => 'dr. Ika Febriyanti', 'peran' => 'Dokter Umum · Diva Skincare'],
+    // Dari brosur "Jadwal Praktek Dokter" Klinik BTN — mohon dicek ulang bila ada perubahan
+    'jadwal_dokter' => [
+        ['poli' => 'Poli Umum & IGD', 'dokter' => [
+            ['dr. Septi Ali', 'Senin – Ahad', '07.00 – 14.00'],
+            ['dr. Miftakhul Huda, M.H.', 'Senin – Ahad', '16.00 – 22.00'],
+            ['dr. Evan Rifkian', 'Senin – Ahad', '22.00 – 07.00'],
+        ]],
+        ['poli' => 'Poli USG', 'dokter' => [
+            ['dr. Trianti Yunita', 'Senin, Rabu, Sabtu', '14.30 – 16.00'],
+        ]],
+        ['poli' => 'Poli Kandungan (Obgyn)', 'dokter' => [
+            ['dr. Jonny Wijaya, Sp.OG', 'Senin, Selasa, Jumat', '16.00 – 18.00'],
+        ]],
+        ['poli' => 'Poli Gigi', 'dokter' => [
+            ['drg. Nufsi Egi', 'Senin – Jumat', '16.00 – 20.00'],
+            ['drg. Arinta Kusuma', 'Sabtu & Ahad', '16.00 – 20.00'],
+        ]],
+        ['poli' => 'Poli Penyakit Dalam', 'dokter' => [
+            ['dr. Putra, Sp.PD', 'Jumat', '13.00 – 16.00'],
+            ['', 'Sabtu', '11.00 – 20.00'],
+            ['', 'Ahad', '09.00 – 15.00'],
+        ]],
     ],
 
     'layanan' => [
-        ['ikon' => 'stethoscope', 'judul' => 'Klinik Umum', 'teks' => 'Pemeriksaan dan pengobatan anak & dewasa, operasi kecil, serta suntik vitamin.'],
-        ['ikon' => 'tooth', 'judul' => 'Poli Gigi', 'teks' => 'Pemeriksaan dan perawatan gigi oleh dokter gigi, setiap hari sesuai jadwal praktik.'],
-        ['ikon' => 'flask', 'judul' => 'Laboratorium', 'teks' => 'Cek kolesterol, asam urat, gula darah, tes kehamilan, dan tes narkoba.'],
-        ['ikon' => 'shield', 'judul' => 'Sunat Center', 'teks' => 'Khitan bayi, anak, dewasa — metode laser, manual & smart klamp, tersedia home care.'],
-        ['ikon' => 'heart', 'judul' => 'Keluarga Berencana', 'teks' => 'Konsultasi dan layanan KB yang aman bersama tenaga kesehatan.'],
-        ['ikon' => 'sparkle', 'judul' => 'Klinik Kecantikan', 'teks' => 'Perawatan wajah & tubuh di Diva Skincare, ditangani langsung oleh dokter.'],
-    ],
-
-    // Kelompok perawatan Diva Skincare (dari daftar perawatan resmi Diva)
-    'diva_program' => [
-        [
-            'judul' => 'Clear', 'sub' => 'Kulit bersih & bebas jerawat', 'foto' => 'diva-perawatan.jpg',
-            'item' => ['Facial Acne / Jerawat', 'Detox Wajah', 'Facial Micro PDT', 'Oxy Serum', 'Totok Aura'],
-        ],
-        [
-            'judul' => 'Glow', 'sub' => 'Wajah cerah & bercahaya', 'foto' => 'diva-led.jpg',
-            'item' => ['Facial Whitening', 'Facial Vitamin C', 'Facial Gold', 'Micro Glowing', 'Injeksi Vitamin C'],
-        ],
-        [
-            'judul' => 'Renew', 'sub' => 'Peremajaan & anti aging', 'foto' => 'diva-masker.jpg',
-            'item' => ['Facial Anti Aging', 'Peeling Wajah', 'Microdermabrasi', 'Dermapen + Serum', 'PRP + Dermaroller', 'Messo Non Needle'],
-        ],
-        [
-            'judul' => 'Body', 'sub' => 'Perawatan tubuh', 'foto' => 'diva-ruang.jpg',
-            'item' => ['Peeling Tangan & Kaki', 'Waxing Ketiak, Tangan & Kaki', 'Lulur & Massage Badan', 'Oxy ZetPeel'],
-        ],
+        ['ikon' => 'pulse', 'judul' => 'IGD 24 Jam', 'teks' => 'Penanganan gawat darurat setiap saat, siang dan malam, termasuk hari libur.'],
+        ['ikon' => 'bed', 'judul' => 'Rawat Inap', 'teks' => 'Perawatan inap dengan pemantauan dokter dan perawat selama 24 jam.'],
+        ['ikon' => 'stethoscope', 'judul' => 'Poli Umum', 'teks' => 'Pemeriksaan dan pengobatan anak & dewasa, bedah minor, nebulizer, dan fisioterapi.'],
+        ['ikon' => 'tooth', 'judul' => 'Poli Gigi', 'teks' => 'Pemeriksaan dan perawatan gigi oleh dokter gigi setiap hari.'],
+        ['ikon' => 'baby', 'judul' => 'Kebidanan, KB & Persalinan', 'teks' => 'Pemeriksaan kehamilan, USG, layanan KB, dan pertolongan persalinan.'],
+        ['ikon' => 'heart', 'judul' => 'Poli Spesialis', 'teks' => 'Spesialis Kandungan, Spesialis Penyakit Dalam, dan Spesialis Anak.'],
+        ['ikon' => 'flask', 'judul' => 'Penunjang Medis', 'teks' => 'Laboratorium, USG, dan rekam jantung (EKG).'],
+        ['ikon' => 'shield', 'judul' => 'Khitan Center', 'teks' => 'Khitan modern untuk anak hingga dewasa.'],
+        ['ikon' => 'pill', 'judul' => 'Farmasi / Apotek', 'teks' => 'Obat sesuai resep dokter, dilayani oleh apoteker.'],
+        ['ikon' => 'ambulance', 'judul' => 'Home Care & Ambulans', 'teks' => 'Layanan perawatan di rumah dan ambulans siaga untuk rujukan.'],
     ],
 
     'keunggulan' => [
-        ['judul' => 'Ditangani Dokter', 'teks' => 'Setiap perawatan dirancang dan diawasi langsung oleh dokter.'],
-        ['judul' => 'Konsultasi Gratis', 'teks' => 'Konsultasi dokter gratis sebelum memulai perawatan kecantikan.'],
-        ['judul' => 'Aman & Higienis', 'teks' => 'Alat steril dan ruangan bersih, mengikuti standar pelayanan klinik.'],
-        ['judul' => 'Nyaman & Privat', 'teks' => 'Ruang perawatan nyaman, tersedia ruangan khusus facial pria.'],
-        ['judul' => 'Satu Atap', 'teks' => 'Berobat, cek lab, gigi, dan perawatan kulit di satu tempat.'],
+        ['judul' => 'Cepat', 'teks' => 'IGD dan dokter jaga siap 24 jam — tidak perlu menunggu jam praktik.'],
+        ['judul' => 'Tanggap', 'teks' => 'Tenaga medis sigap menangani pasien gawat darurat maupun rawat inap.'],
+        ['judul' => 'Akurat', 'teks' => 'Didukung laboratorium, USG, dan rekam jantung untuk diagnosis yang tepat.'],
+        ['judul' => 'Dokter Spesialis', 'teks' => 'Spesialis kandungan, penyakit dalam, dan anak praktik di klinik.'],
+        ['judul' => 'Satu Atap', 'teks' => 'Berobat, periksa penunjang, rawat inap, hingga ambil obat di satu tempat.'],
     ],
 
     'galeri' => [
-        ['tampak-depan.jpg', 'Gedung Klinik Jakamulya'],
-        ['diva-ruang2.jpg', 'Ruang perawatan Diva Skincare'],
-        ['interior.jpg', 'Area pelayanan klinik'],
-        ['diva-produk.jpg', 'Produk perawatan Diva Skincare'],
-        ['laboratorium.jpg', 'Laboratorium klinik'],
-        ['diva-meja.jpg', 'Ruang konsultasi kecantikan'],
-        ['ruang-tunggu.jpg', 'Ruang tunggu pasien'],
-        ['papan-malam.jpg', 'Buka hingga malam hari'],
+        ['btn-tampak-depan.jpg', 'Gedung Klinik BTN Medical Center'],
+        ['btn-lobi.jpg', 'Lobi & meja pendaftaran'],
+        ['btn-igd-malam.jpg', 'Pintu masuk IGD — buka 24 jam'],
+        ['btn-ruang-tunggu.jpg', 'Ruang tunggu pasien & instalasi farmasi'],
+        ['btn-ruang-periksa.jpg', 'Ruang periksa dokter'],
+        ['btn-selasar.jpg', 'Selasar dan halaman klinik'],
     ],
 ];

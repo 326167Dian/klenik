@@ -2,13 +2,17 @@
     $img = fn ($f) => asset('images/klinik/'.$f);
     $wa = fn ($no, $pesan) => 'https://wa.me/'.$no.'?text='.rawurlencode($pesan);
     $waKlinik = $wa($klinik['wa_klinik'], 'Halo '.$klinik['nama'].', saya ingin bertanya tentang layanan klinik.');
-    $waDiva = $wa($cfg['wa_diva'], 'Halo Diva Skincare, saya ingin konsultasi perawatan kecantikan.');
     $icons = [
         'stethoscope' => '<path d="M6 3v6a6 6 0 0 0 12 0V3"/><path d="M12 15v2a4 4 0 0 0 8 0v-1"/><circle cx="20" cy="14" r="2"/>',
         'tooth' => '<path d="M7 3c-2.5 0-4 2-4 4.5 0 3 1.5 4 2 7 .5 3 1 6.5 2.5 6.5S9.5 17 12 17s3 4 4.5 4 2-3.5 2.5-6.5c.5-3 2-4 2-7C21 5 19.5 3 17 3c-2 0-3 1-5 1S9 3 7 3z"/>',
         'flask' => '<path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7 15h10"/>',
         'shield' => '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
         'heart' => '<path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z"/>',
+        'bed' => '<path d="M3 7v12M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/>',
+        'pulse' => '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
+        'baby' => '<circle cx="12" cy="8" r="4"/><path d="M10 8h.01M14 8h.01M10.5 10c.8.6 2.2.6 3 0"/><path d="M6 21c0-3.3 2.7-6 6-6s6 2.7 6 6"/>',
+        'pill' => '<path d="M10.5 20.5a5 5 0 0 1-7-7l7-7a5 5 0 0 1 7 7z"/><path d="M8.5 8.5l7 7"/>',
+        'ambulance' => '<path d="M3 17V7h11v10M14 10h4l3 3v4h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M8.5 9v4M6.5 11h4"/>',
         'sparkle' => '<path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
     ];
 @endphp
@@ -18,14 +22,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <x-seo />
-    <link rel="icon" href="{{ $img('diva-logo.jpg') }}">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b5d33'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='%23fff'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root{
-            --green:#0f4d3a; --green-2:#1a6b52; --green-soft:#e6f0ec;
-            --rose:#c45b7c; --rose-soft:#f8e8ee; --gold:#b8935a;
+            --green:#0b5d33; --green-2:#12884a; --green-soft:#e3f3e9;
+            --rose:#d32f2f; --rose-soft:#fdeaea; --gold:#e0a800;
             --cream:#fbf8f4; --ink:#1f2a27; --muted:#66706d; --line:#e9e2d8;
             --serif:'Cormorant Garamond',Georgia,serif; --sans:'Plus Jakarta Sans',system-ui,sans-serif;
             --radius:18px; --shadow:0 18px 50px -20px rgba(15,77,58,.25);
@@ -157,7 +161,7 @@
         .doc .jd em{font-style:normal;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--green)}
 
         /* galeri */
-        .gal{columns:4 240px;column-gap:16px}
+        .gal{columns:3 260px;column-gap:16px}
         .gal figure{break-inside:avoid;margin-bottom:16px;border-radius:14px;overflow:hidden;position:relative}
         .gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 14px 12px;color:#fff;font-size:13px;background:linear-gradient(transparent,rgba(0,0,0,.6));opacity:0;transition:.3s}
         .gal figure:hover figcaption{opacity:1}
@@ -214,7 +218,41 @@
         .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--green-soft);border-color:var(--green)}
         .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 
+        .brand b{font-size:21px;white-space:nowrap}
+        .menu{gap:20px}
+        .menu a{white-space:nowrap}
+        /* BTN: darurat, rawat inap, jadwal */
+        .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7CFC9a;margin-right:4px;box-shadow:0 0 0 0 rgba(124,252,154,.7);animation:live 1.6s infinite}
+        @keyframes live{70%{box-shadow:0 0 0 8px rgba(124,252,154,0)}100%{box-shadow:0 0 0 0 rgba(124,252,154,0)}}
+        .sos{padding:0;background:var(--rose);color:#fff}
+        .sos .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-top:22px;padding-bottom:22px;flex-wrap:wrap}
+        .sos b{display:block;font-size:20px}
+        .sos span{opacity:.92}
+        .sos .btn-light{color:var(--rose)}
+        .legal{margin-top:22px;font-size:13.5px;color:var(--muted)}
+        .inap{background:var(--green-soft)}
+        .inap .wrap{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+        .inap-img{border-radius:var(--radius);overflow:hidden;aspect-ratio:4/3;box-shadow:var(--shadow)}
+        .inap-img img{width:100%;height:100%;object-fit:cover}
+        .checks{list-style:none;margin-top:22px}
+        .checks li{position:relative;padding:9px 0 9px 32px;border-bottom:1px dashed #c9e3d3;color:var(--muted)}
+        .checks li::before{content:"✓";position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;font-size:12px;display:grid;place-items:center}
+        .checks b{color:var(--ink)}
+        .sched{margin-top:26px;background:#fff;border-radius:var(--radius);padding:8px 22px 14px;box-shadow:0 10px 30px -20px rgba(0,0,0,.3)}
+        .sched-poli{margin-top:14px;padding:6px 12px;border-radius:8px;background:var(--green);color:#fff;font-size:13px;font-weight:700;letter-spacing:.03em}
+        .sched-row{display:grid;grid-template-columns:1.4fr 1fr auto;gap:12px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14.5px}
+        .sched-row:last-child{border-bottom:0}
+        .sched-row span{color:var(--muted)}
+        .sched-row em{font-style:normal;font-weight:600;color:var(--green)}
+
+        @media (min-width:1201px){ .svc{grid-template-columns:repeat(5,1fr)} }
+        @media (max-width:1280px){
+            .menu{display:none}
+            .burger{display:block}
+            .menu.open{display:flex;position:absolute;top:78px;left:0;right:0;flex-direction:column;background:var(--cream);padding:20px 24px;border-bottom:1px solid var(--line)}
+        }
         @media (max-width:1024px){
+            .inap .wrap{grid-template-columns:1fr}
             .menu{display:none}
             .burger{display:block}
             .menu.open{display:flex;position:absolute;top:78px;left:0;right:0;flex-direction:column;background:var(--cream);padding:20px 24px;border-bottom:1px solid var(--line)}
@@ -227,7 +265,8 @@
         }
         @media (max-width:640px){
             section{padding:76px 0}
-            .nav-cta .btn-outline{display:none}
+            .nav-cta .btn-outline,.nav-cta .btn-rose{display:none}
+            .sched-row{grid-template-columns:1fr;gap:2px}
             .hero{padding-top:40px}
             .hero-media{height:400px}
             .hero-stats{gap:24px}
@@ -252,8 +291,8 @@
 
 <div class="topbar">
     <div class="wrap">
-        <span>📍 {{ \Illuminate\Support\Str::limit($klinik['alamat'], 70) }}</span>
-        <span>Buka setiap hari · Informasi: <a href="{{ $waKlinik }}" target="_blank" rel="noopener">{{ $klinik['telepon'] }}</a></span>
+        <span>📍 {{ \Illuminate\Support\Str::limit($klinik['alamat'], 80) }}</span>
+        <span><b class="live"></b> IGD &amp; Rawat Inap 24 jam · Telp/WA: <a href="tel:+{{ $klinik['wa_klinik'] }}">{{ $klinik['telepon'] }}</a></span>
     </div>
 </div>
 
@@ -261,22 +300,22 @@
     <div class="wrap">
         <a href="{{ url('/') }}" class="brand" aria-label="{{ $klinik['nama'] }}">
             <span class="brand-mark">+</span>
-            <span><b>{{ $klinik['nama'] }}</b><small>Klinik &amp; Diva Skincare</small></span>
+            <span><b>{{ $klinik['nama'] }}</b><small>{{ $cfg['jenis'] }}</small></span>
         </a>
         <nav class="menu" id="menu">
             <a href="#tentang">Tentang</a>
             <a href="#layanan">Layanan</a>
-            <a href="#diva" class="diva">Diva Skincare</a>
-            <a href="#dokter">Dokter</a>
+            <a href="#rawat-inap">Rawat Inap</a>
+            <a href="#jadwal">Jadwal Dokter</a>
             <a href="#galeri">Galeri</a>
             @if ($artikel->isNotEmpty())<a href="#artikel">Artikel</a>@endif
             <a href="#lokasi">Lokasi</a>
             @if ($ecommerceAktif)<a href="{{ route('home-page') }}">Apotek Online</a>@endif
         </nav>
         <div class="nav-cta">
-            <a href="#lokasi" class="btn btn-outline">Lokasi</a>
+            <a href="tel:+{{ $klinik['wa_klinik'] }}" class="btn btn-rose">IGD 24 Jam</a>
             <button type="button" class="btn btn-primary" data-open-janji>Buat Janji</button>
-            <button class="burger" aria-label="Menu" onclick="document.getElementById('menu').classList.toggle('open')"><span></span><span></span><span></span></button>
+            <button class="burger" type="button" aria-label="Menu" onclick="document.getElementById('menu').classList.toggle('open')"><span></span><span></span><span></span></button>
         </div>
     </div>
 </header>
@@ -286,80 +325,98 @@
     <section class="hero">
         <div class="wrap">
             <div>
-                <span class="eyebrow">Klinik Pratama · Jaka Mulya, Bekasi</span>
-                <h1>Sehat &amp; <em>cantik</em>,<br>dalam satu klinik.</h1>
-                <p class="lead">Pengobatan umum, gigi, laboratorium, hingga perawatan kulit bersama <b>Diva Skincare</b> — semuanya ditangani langsung oleh dokter, dekat dengan rumah Anda.</p>
+                <span class="eyebrow">{{ $cfg['jenis'] }} · {{ $cfg['kota'] }}</span>
+                <h1>Siaga <em>24 jam</em>,<br>untuk keluarga Anda.</h1>
+                <p class="lead">IGD dan rawat inap yang buka setiap saat, didukung poli umum, poli gigi, kebidanan, dokter spesialis, laboratorium, dan farmasi — semua dalam satu klinik.</p>
                 <div class="hero-actions">
+                    <a href="tel:+{{ $klinik['wa_klinik'] }}" class="btn btn-rose">Hubungi IGD</a>
                     <a href="#layanan" class="btn btn-primary">Layanan Kami</a>
-                    <a href="#diva" class="btn btn-rose">Perawatan Kecantikan</a>
                     <a href="#lokasi" class="btn btn-outline">Lokasi Kami</a>
                 </div>
                 <div class="hero-stats">
-                    <div><b>{{ $dokter->count() }}+</b><span>Dokter praktik</span></div>
-                    <div><b>24</b><span>Jenis perawatan kulit</span></div>
-                    <div><b>7</b><span>Hari buka seminggu</span></div>
+                    <div><b>24/7</b><span>IGD &amp; rawat inap</span></div>
+                    <div><b>{{ collect($cfg['jadwal_dokter'])->flatMap(fn ($p) => $p['dokter'])->filter(fn ($d) => $d[0] !== '')->count() }}</b><span>Dokter &amp; dokter gigi</span></div>
+                    <div><b>3</b><span>Poli spesialis</span></div>
                 </div>
             </div>
             <div class="hero-media">
-                <div class="main"><img src="{{ $img('tampak-depan.jpg') }}" alt="Gedung {{ $klinik['nama'] }} di Jl. Cikunir Raya" fetchpriority="high"></div>
-                <div class="sub"><img src="{{ $img('diva-ruang2.jpg') }}" alt="Ruang perawatan Diva Skincare" loading="lazy"></div>
-                <div class="hero-badge"><i>✓</i><div><b>Konsultasi dokter gratis</b>untuk perawatan Diva Skincare</div></div>
+                <div class="main"><img src="{{ $img('btn-tampak-depan.jpg') }}" alt="Gedung {{ $klinik['nama'] }}" fetchpriority="high"></div>
+                <div class="sub"><img src="{{ $img('btn-lobi.jpg') }}" alt="Lobi dan pendaftaran {{ $klinik['nama'] }}" loading="lazy"></div>
+                <div class="hero-badge"><i>+</i><div><b>IGD buka 24 jam</b>Ambulans &amp; dokter jaga siaga</div></div>
             </div>
+        </div>
+    </section>
+
+    {{-- DARURAT --}}
+    <section class="sos">
+        <div class="wrap">
+            <div>
+                <b>Keadaan darurat?</b>
+                <span>Langsung datang ke IGD kami atau telepon — kami siaga 24 jam, termasuk hari libur.</span>
+            </div>
+            <a href="tel:+{{ $klinik['wa_klinik'] }}" class="btn btn-light">Telepon {{ $klinik['telepon'] }}</a>
         </div>
     </section>
 
     {{-- TENTANG --}}
     <section class="intro" id="tentang">
         <div class="wrap">
-            <div class="intro-img"><img src="{{ $img('dokter.jpg') }}" alt="Dokter {{ $klinik['nama'] }}" loading="lazy"></div>
+            <div class="intro-img"><img src="{{ $img('btn-ruang-tunggu.jpg') }}" alt="Ruang tunggu dan instalasi farmasi {{ $klinik['nama'] }}" loading="lazy"></div>
             <div>
                 <span class="eyebrow">Tentang Kami</span>
-                <h2>Perawatan medis dan estetika, dengan sentuhan dokter.</h2>
-                <p>{{ $klinik['nama'] }} hadir untuk keluarga di Jaka Mulya dan sekitarnya — dari berobat saat sakit, periksa gigi, cek laboratorium, khitan, hingga program KB.</p>
-                <p>Di lantai yang sama, <b>Diva Skincare</b> menghadirkan perawatan wajah dan tubuh yang dirancang dokter: menggabungkan pemeriksaan medis, perawatan di klinik, dan krim perawatan di rumah agar hasilnya aman dan bertahan.</p>
+                <h2>{{ $cfg['jenis'] }} di {{ $cfg['kota'] }}.</h2>
+                <p>{{ $klinik['nama'] }} melayani masyarakat Subah dan sekitarnya dengan IGD dan rawat inap 24 jam, rawat jalan poli umum &amp; gigi, kebidanan dan persalinan, hingga dokter spesialis.</p>
+                <p>Dengan semboyan <b>{{ $cfg['semboyan'] }}</b>, kami berkomitmen memberikan pelayanan yang cepat, tanggap, dan akurat — didukung laboratorium, USG, rekam jantung, dan instalasi farmasi.</p>
                 <div class="signature">
-                    @foreach ($dokter->take(2) as $d)
-                        <div><b>{{ $d['nama'] }}</b><span>{{ $d['peran'] }}</span></div>
-                    @endforeach
+                    <div><b>{{ $cfg['pemilik']['nama'] }}</b><span>{{ $cfg['pemilik']['peran'] }}</span></div>
+                    <div><b>{{ $cfg['apoteker']['nama'] }}</b><span>{{ $cfg['apoteker']['peran'] }} · SIPA {{ $cfg['apoteker']['sipa'] }}</span></div>
                 </div>
+                <p class="legal">No. Sertifikat Standar: <b>{{ $cfg['no_sertifikat'] }}</b></p>
             </div>
         </div>
     </section>
 
-    {{-- DIVA SKINCARE --}}
-    <section class="diva" id="diva">
+    {{-- LAYANAN --}}
+    <section id="layanan">
         <div class="wrap">
             <div class="section-head">
                 <div>
-                    <div class="diva-brand">
-                        <img src="{{ $img('diva-logo.jpg') }}" alt="Logo Diva Skincare" loading="lazy">
-                        <div>
-                            <span class="eyebrow">Klinik Kecantikan</span>
-                            <h2>Diva Skincare</h2>
-                        </div>
-                    </div>
-                    <p class="lead" style="margin-top:18px">Perawatan kulit oleh dr. Ika Febriyanti &amp; dr. Agus Supriatna. Pilih program sesuai kebutuhan kulit Anda — dokter akan membantu menentukan yang paling tepat.</p>
+                    <span class="eyebrow">Layanan Klinik</span>
+                    <h2>Pelayanan lengkap dalam satu atap</h2>
                 </div>
-                <a href="{{ $waDiva }}" target="_blank" rel="noopener" class="btn btn-rose">Konsultasi via WhatsApp</a>
+                <p class="lead" style="max-width:420px">Untuk rawat jalan, Anda bisa daftar lebih dulu lewat WhatsApp agar antrean lebih singkat.</p>
             </div>
-
-            <div class="program">
-                @foreach ($cfg['diva_program'] as $p)
-                    <article class="card-p">
-                        <div class="ph"><img src="{{ $img($p['foto']) }}" alt="Perawatan {{ $p['judul'] }} Diva Skincare" loading="lazy"></div>
-                        <div class="bd">
-                            <h3>{{ $p['judul'] }}</h3>
-                            <div class="sub">{{ $p['sub'] }}</div>
-                            <ul>@foreach ($p['item'] as $it)<li>{{ $it }}</li>@endforeach</ul>
-                            <a href="{{ $wa($cfg['wa_diva'], 'Halo Diva Skincare, saya tertarik dengan perawatan '.$p['judul'].' ('.$p['sub'].'). Boleh info jadwal & harganya?') }}" target="_blank" rel="noopener">Tanya perawatan ini →</a>
-                        </div>
-                    </article>
+            <div class="svc">
+                @foreach ($cfg['layanan'] as $s)
+                    <div class="svc-item">
+                        <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{!! $icons[$s['ikon']] ?? $icons['sparkle'] !!}</svg></div>
+                        <h3>{{ $s['judul'] }}</h3>
+                        <p>{{ $s['teks'] }}</p>
+                    </div>
                 @endforeach
             </div>
+        </div>
+    </section>
 
-            <div class="diva-note">
-                <p><b>Ruangan khusus facial pria</b> tersedia. Ikuti promo &amp; tips perawatan terbaru di Instagram kami.</p>
-                <a href="{{ $cfg['instagram_diva'] }}" target="_blank" rel="noopener" class="btn btn-outline" style="border-color:var(--rose);color:var(--rose)">&#64;diva_skincare12</a>
+    {{-- RAWAT INAP & IGD --}}
+    <section class="inap" id="rawat-inap">
+        <div class="wrap">
+            <div class="inap-img"><img src="{{ $img('btn-igd-malam.jpg') }}" alt="Pintu masuk IGD {{ $klinik['nama'] }} di malam hari" loading="lazy"></div>
+            <div>
+                <span class="eyebrow">IGD &amp; Rawat Inap</span>
+                <h2>Tetap buka saat klinik lain tutup</h2>
+                <p class="lead" style="margin-top:16px">Sebagai Klinik Pratama Rawat Inap, kami menerima pasien gawat darurat dan pasien yang memerlukan perawatan inap kapan saja.</p>
+                <ul class="checks">
+                    <li><b>IGD 24 jam</b> dengan dokter jaga bergantian pagi, sore, dan malam.</li>
+                    <li><b>Rawat inap</b> dengan pemantauan dokter dan perawat sepanjang hari.</li>
+                    <li><b>Persalinan</b> dan layanan kebidanan, didukung dokter spesialis kandungan.</li>
+                    <li><b>Penunjang medis</b>: laboratorium, USG, dan rekam jantung (EKG).</li>
+                    <li><b>Farmasi</b> dengan apoteker, serta <b>ambulans</b> &amp; <b>home care</b>.</li>
+                </ul>
+                <div style="display:flex;gap:10px;margin-top:26px;flex-wrap:wrap">
+                    <a href="tel:+{{ $klinik['wa_klinik'] }}" class="btn btn-rose">Telepon IGD</a>
+                    <a href="{{ $waKlinik }}" target="_blank" rel="noopener" class="btn btn-outline">Tanya via WhatsApp</a>
+                </div>
             </div>
         </div>
     </section>
@@ -369,8 +426,8 @@
         <div class="wrap">
             <div class="section-head">
                 <div>
-                    <span class="eyebrow">Mengapa Kami</span>
-                    <h2>Alasan pasien kembali ke {{ $klinik['nama'] }}</h2>
+                    <span class="eyebrow">Klinik BTN "CEGAT"</span>
+                    <h2>Cepat, Tanggap, Akurat</h2>
                 </div>
             </div>
             <div class="why-grid">
@@ -385,48 +442,20 @@
         </div>
     </section>
 
-    {{-- LAYANAN --}}
-    <section id="layanan">
+    {{-- JADWAL DOKTER --}}
+    <section class="doctors" id="jadwal">
         <div class="wrap">
-            <div class="section-head">
-                <div>
-                    <span class="eyebrow">Layanan Klinik</span>
-                    <h2>Satu tempat untuk kesehatan keluarga</h2>
-                </div>
-                <p class="lead" style="max-width:420px">Datang langsung atau daftar lebih dulu lewat WhatsApp agar antrean lebih singkat.</p>
-            </div>
-            <div class="svc">
-                @foreach ($cfg['layanan'] as $s)
-                    <div class="svc-item">
-                        <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{!! $icons[$s['ikon']] ?? $icons['sparkle'] !!}</svg></div>
-                        <h3>{{ $s['judul'] }}</h3>
-                        <p>{{ $s['teks'] }}</p>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </section>
-
-    {{-- DOKTER --}}
-    <section class="doctors" id="dokter">
-        <div class="wrap">
-            <div class="doc-photo"><img src="{{ $img('diva-dokter.jpg') }}" alt="Dokter {{ $klinik['nama'] }} di ruang Diva Skincare" loading="lazy"></div>
+            <div class="doc-photo"><img src="{{ $img('btn-ruang-periksa.jpg') }}" alt="Ruang periksa dokter {{ $klinik['nama'] }}" loading="lazy"></div>
             <div>
                 <span class="eyebrow">Tim Dokter</span>
-                <h2>Ditangani dokter yang Anda kenal</h2>
-                <p class="lead" style="margin-top:16px">Dokter kami praktik langsung di klinik — untuk pengobatan umum maupun perawatan kecantikan.</p>
-                <div class="doc-list">
-                    @foreach ($dokter as $d)
-                        <div class="doc">
-                            <div class="doc-av">{{ \Illuminate\Support\Str::of($d['nama'])->replaceMatches('/^(dr\.?|drg\.?)\s*/i', '')->substr(0, 1)->upper() }}</div>
-                            <div>
-                                <b>{{ $d['nama'] }}</b>
-                                <span>{{ $d['peran'] }}</span>
-                                @if (! empty($d['jadwal']))
-                                    <div class="jd">@foreach ($d['jadwal'] as $j)<em>{{ $j }}</em>@endforeach</div>
-                                @endif
-                            </div>
-                        </div>
+                <h2>Jadwal praktik dokter</h2>
+                <p class="lead" style="margin-top:16px">IGD dilayani dokter jaga 24 jam. Jadwal poli dapat berubah sewaktu-waktu — konfirmasi lewat WhatsApp sebelum datang.</p>
+                <div class="sched">
+                    @foreach ($cfg['jadwal_dokter'] as $p)
+                        <div class="sched-poli">{{ $p['poli'] }}</div>
+                        @foreach ($p['dokter'] as [$nm, $hari, $jam])
+                            <div class="sched-row"><b>{{ $nm }}</b><span>{{ $hari }}</span><em>{{ $jam }}</em></div>
+                        @endforeach
                     @endforeach
                 </div>
             </div>
@@ -481,7 +510,7 @@
         <div class="wrap">
             <div class="loc-card">
                 <span class="eyebrow">Kunjungi Kami</span>
-                <h2>Lokasi &amp; jam praktik</h2>
+                <h2>Lokasi &amp; jam pelayanan</h2>
                 <div class="loc-row"><span class="k">Alamat</span><span>{{ $klinik['alamat'] }}</span></div>
                 <div class="loc-row"><span class="k">Jam</span>
                     <div class="hours" style="flex:1">
@@ -491,8 +520,8 @@
                     </div>
                 </div>
                 <div class="loc-row"><span class="k">Kontak</span>
-                    <span>Klinik &amp; Poli Gigi: <a href="{{ $waKlinik }}" target="_blank" rel="noopener" style="color:var(--green);font-weight:600">{{ $klinik['telepon'] }}</a><br>
-                    Diva Skincare: <a href="{{ $waDiva }}" target="_blank" rel="noopener" style="color:var(--rose);font-weight:600">{{ \App\Http\Controllers\KlinikHomeController::formatTelepon($cfg['wa_diva']) }}</a></span>
+                    <span>Telp / WhatsApp: <a href="{{ $waKlinik }}" target="_blank" rel="noopener" style="color:var(--green);font-weight:600">{{ $klinik['telepon'] }}</a><br>
+                    Instagram &amp; TikTok: <a href="{{ $cfg['instagram'] }}" target="_blank" rel="noopener" style="color:var(--green);font-weight:600">&#64;klinikbtn</a></span>
                 </div>
                 <div style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap">
                     <a class="btn btn-primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination={{ rawurlencode($klinik['maps_query']) }}">Petunjuk Arah</a>
@@ -509,12 +538,12 @@
     <section class="cta">
         <div class="wrap">
             <div class="cta-box">
-                <img src="{{ $img('diva-led.jpg') }}" alt="" loading="lazy">
+                <img src="{{ $img('btn-lobi.jpg') }}" alt="" loading="lazy">
                 <div>
-                    <span class="eyebrow" style="color:#e9d3a8">Diva Skincare</span>
-                    <h2>Mulai perawatan kulit Anda dengan konsultasi dokter — gratis.</h2>
-                    <p>Ceritakan keluhan kulit Anda, dokter kami akan merekomendasikan perawatan yang sesuai.</p>
-                    <button type="button" class="btn btn-light" data-open-janji data-layanan="Diva Skincare">Jadwalkan Konsultasi</button>
+                    <span class="eyebrow" style="color:#ffe08a">{{ $klinik['nama'] }}</span>
+                    <h2>Daftar berobat lebih mudah lewat WhatsApp.</h2>
+                    <p>Pilih layanan dan rencana tanggal, petugas pendaftaran kami akan mengonfirmasi jadwal Anda.</p>
+                    <button type="button" class="btn btn-light" data-open-janji>Buat Janji Sekarang</button>
                 </div>
             </div>
         </div>
@@ -525,17 +554,22 @@
     <div class="wrap">
         <div class="foot">
             <div>
-                <div class="brand" style="margin-bottom:18px"><span class="brand-mark">+</span><span><b style="color:#fff">{{ $klinik['nama'] }}</b><small style="color:#a9c2b8">Klinik &amp; Diva Skincare</small></span></div>
+                <div class="brand" style="margin-bottom:18px"><span class="brand-mark">+</span><span><b style="color:#fff">{{ $klinik['nama'] }}</b><small style="color:#a9c2b8">{{ $cfg['jenis'] }}</small></span></div>
                 <p>{{ $klinik['alamat'] }}</p>
+                <p style="margin-top:10px">No. Sertifikat Standar: {{ $cfg['no_sertifikat'] }}</p>
             </div>
             <div>
                 <h4>Layanan</h4>
-                <ul>@foreach ($cfg['layanan'] as $s)<li><a href="#layanan">{{ $s['judul'] }}</a></li>@endforeach</ul>
+                <ul>@foreach (array_slice($cfg['layanan'], 0, 6) as $s)<li><a href="#layanan">{{ $s['judul'] }}</a></li>@endforeach</ul>
             </div>
             <div>
-                <h4>Diva Skincare</h4>
-                <ul>@foreach ($cfg['diva_program'] as $p)<li><a href="#diva">Program {{ $p['judul'] }}</a></li>@endforeach
-                    <li><a href="{{ $cfg['instagram_diva'] }}" target="_blank" rel="noopener">Instagram</a></li></ul>
+                <h4>Informasi</h4>
+                <ul>
+                    <li><a href="#jadwal">Jadwal Dokter</a></li>
+                    <li><a href="#rawat-inap">IGD &amp; Rawat Inap</a></li>
+                    <li><a href="{{ $cfg['instagram'] }}" target="_blank" rel="noopener">Instagram</a></li>
+                    <li><a href="{{ $cfg['tiktok'] }}" target="_blank" rel="noopener">TikTok</a></li>
+                </ul>
             </div>
             <div>
                 <h4>Tautan</h4>
@@ -554,29 +588,29 @@
     </div>
 </footer>
 
-<a href="{{ $wa('6281287624711', 'Halo '.$klinik['nama'].', saya ingin konsultasi.') }}" class="wa-float" target="_blank" rel="noopener" aria-label="WhatsApp">
+<a href="{{ $waKlinik }}" class="wa-float" target="_blank" rel="noopener" aria-label="WhatsApp">
     <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.2 1.4 2.5 1.5.3.2.5.1.6 0l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>
     <span>Konsultasi</span>
 </a>
 
-{{-- Modal buat janji: menyusun pesan WhatsApp ke nomor yang sesuai --}}
+{{-- Modal buat janji: menyusun pesan WhatsApp ke nomor klinik --}}
 <div class="modal" id="janji" aria-hidden="true">
     <div class="modal-box" role="dialog" aria-labelledby="janji-title">
         <button class="modal-close" type="button" data-close-janji aria-label="Tutup">×</button>
         <h3 id="janji-title">Buat Janji</h3>
-        <p class="s">Isi data singkat di bawah, kami akan membalas lewat WhatsApp untuk konfirmasi jadwal.</p>
+        <p class="s">Isi data singkat di bawah, kami akan membalas lewat WhatsApp untuk konfirmasi jadwal. Untuk keadaan darurat, langsung datang ke IGD.</p>
         <form id="janji-form">
             <div class="field"><label for="j-nama">Nama lengkap</label><input id="j-nama" required maxlength="80"></div>
             <div class="row2">
                 <div class="field"><label for="j-hp">No. WhatsApp</label><input id="j-hp" inputmode="tel" required maxlength="20" placeholder="08xx"></div>
                 <div class="field"><label for="j-tgl">Rencana tanggal</label><input id="j-tgl" type="date"></div>
             </div>
-            <div class="field"><label for="j-layanan">Layanan</label>
+            <div class="field"><label for="j-layanan">Layanan / Poli</label>
                 <select id="j-layanan">
-                    @foreach ($cfg['layanan'] as $s)
-                        @if ($s['judul'] !== 'Klinik Kecantikan')<option>{{ $s['judul'] }}</option>@endif
-                    @endforeach
-                    <option>Diva Skincare</option>
+                    @foreach ($cfg['jadwal_dokter'] as $p)<option>{{ $p['poli'] }}</option>@endforeach
+                    <option>Khitan Center</option>
+                    <option>Home Care</option>
+                    <option>Lainnya</option>
                 </select>
             </div>
             <div class="field"><label for="j-pesan">Keluhan / catatan (opsional)</label><textarea id="j-pesan" rows="3" maxlength="400"></textarea></div>
@@ -588,7 +622,7 @@
 <script>
     (function () {
         const modal = document.getElementById('janji');
-        const wa = { klinik: @json($klinik['wa_klinik']), diva: @json($cfg['wa_diva']) };
+        const waNo = @json($klinik['wa_klinik']);
         const tgl = document.getElementById('j-tgl');
         tgl.min = new Date().toISOString().slice(0, 10);
 
@@ -606,15 +640,13 @@
         document.getElementById('janji-form').addEventListener('submit', function (e) {
             e.preventDefault();
             const v = id => document.getElementById(id).value.trim();
-            const layanan = v('j-layanan');
             const tanggal = v('j-tgl') ? new Date(v('j-tgl') + 'T00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '-';
             const pesan = [
                 'Halo ' + @json($klinik['nama']) + ', saya ingin membuat janji.',
-                '', 'Nama: ' + v('j-nama'), 'No. WA: ' + v('j-hp'), 'Layanan: ' + layanan, 'Rencana tanggal: ' + tanggal,
+                '', 'Nama: ' + v('j-nama'), 'No. WA: ' + v('j-hp'), 'Layanan: ' + v('j-layanan'), 'Rencana tanggal: ' + tanggal,
                 v('j-pesan') ? 'Catatan: ' + v('j-pesan') : '',
             ].filter((l, i) => l !== '' || i === 1).join('\n');
-            const no = layanan === 'Diva Skincare' ? wa.diva : wa.klinik;
-            window.open('https://wa.me/' + no + '?text=' + encodeURIComponent(pesan), '_blank', 'noopener');
+            window.open('https://wa.me/' + waNo + '?text=' + encodeURIComponent(pesan), '_blank', 'noopener');
             close();
         });
     })();

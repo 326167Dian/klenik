@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /**
- * Halaman depan website klinik ("/") — profil Klinik Jakamulya & Diva Skincare.
+ * Halaman depan website klinik ("/") — profil Klinik BTN Medical Center (Klinik Pratama Rawat Inap).
  * Data dokter & jadwal diambil dari menu Dokter di aplikasi; teks lain dari config/klinik.php.
  */
 class KlinikHomeController extends Controller
@@ -23,17 +23,14 @@ class KlinikHomeController extends Controller
         $cfg = config('klinik');
         $company = rescue(fn () => CompanySetting::first(), null, false);
 
-        // Alamat & telepon mengikuti menu admin Setting > Profil Perusahaan;
-        // config/klinik.php hanya cadangan bila belum diisi.
-        $alamat = $company?->alamat ? trim(preg_replace('/\s+/', ' ', strip_tags($company->alamat))) : null;
-        $telepon = $company?->telepon ?: null;
-
+        // Branch BTN: identitas klinik diambil dari config/klinik.php (bukan dari
+        // Company Setting database, yang masih berisi data klinik asal).
         $klinik = [
             'nama' => $cfg['nama'],
-            'alamat' => $alamat ?: $cfg['alamat'],
-            'maps_query' => $alamat ? $cfg['nama'].', '.$alamat : $cfg['maps_query'],
-            'telepon' => $telepon ?: $cfg['telepon_tampil'],
-            'wa_klinik' => self::nomorWa($telepon) ?: $cfg['wa_klinik'],
+            'alamat' => $cfg['alamat'],
+            'maps_query' => $cfg['maps_query'],
+            'telepon' => $cfg['telepon_tampil'],
+            'wa_klinik' => $cfg['wa_klinik'],
             'email' => $company?->email,
         ];
 
@@ -47,10 +44,10 @@ class KlinikHomeController extends Controller
             'user_agent' => $request->userAgent(),
         ]), null, false);
 
-        seo()->title($cfg['nama'].' Bekasi — Klinik Umum, Gigi & Diva Skincare')
-            ->description('Klinik Jakamulya di Jaka Mulya, Bekasi Selatan: klinik umum, poli gigi, laboratorium, sunat center, KB, dan perawatan kecantikan Diva Skincare oleh dokter. Buat janji via WhatsApp.')
+        seo()->title($cfg['nama'].' — Klinik Pratama Rawat Inap, IGD 24 Jam Subah Batang')
+            ->description('Klinik BTN Medical Center, Klinik Pratama Rawat Inap di Kemiri Timur, Subah, Batang: IGD 24 jam, rawat inap, poli umum, poli gigi, kebidanan & persalinan, spesialis kandungan, penyakit dalam & anak, laboratorium, khitan, farmasi, ambulans.')
             ->canonical(url('/'))
-            ->image(asset('images/klinik/tampak-depan.jpg'))
+            ->image(asset('images/klinik/btn-tampak-depan.jpg'))
             ->addSchema($this->schema($klinik));
 
         return view('frontend.klinik.home', compact('cfg', 'klinik', 'dokter', 'artikel', 'ecommerceAktif'));
@@ -98,13 +95,14 @@ class KlinikHomeController extends Controller
             '@type' => 'MedicalClinic',
             'name' => $klinik['nama'],
             'url' => url('/'),
-            'image' => asset('images/klinik/tampak-depan.jpg'),
+            'image' => asset('images/klinik/btn-tampak-depan.jpg'),
             'telephone' => $klinik['telepon'],
-            'medicalSpecialty' => ['PrimaryCare', 'Dentistry', 'Dermatology'],
+            'medicalSpecialty' => ['PrimaryCare', 'Emergency', 'Dentistry', 'Obstetric', 'InternalMedicine'],
+            'openingHours' => 'Mo-Su 00:00-23:59',
             'address' => [
                 '@type' => 'PostalAddress',
                 'streetAddress' => $klinik['alamat'],
-                'addressRegion' => 'Jawa Barat',
+                'addressRegion' => 'Jawa Tengah',
                 'addressCountry' => 'ID',
             ],
         ]);

@@ -93,7 +93,7 @@ use App\Http\Controllers\InventoryJurnalkasController;
 use App\Http\Controllers\InventoryLpitemController;
 use App\Http\Controllers\InventoryLpbrgmasukController;
 
-// Halaman depan domain = website profil klinik (Klinik Jakamulya & Diva Skincare).
+// Halaman depan domain = website profil klinik (Klinik BTN Medical Center).
 // Toko online tetap di /home-page (bila fitur E-Commerce aktif), staf login di /staf.
 Route::get('/', [\App\Http\Controllers\KlinikHomeController::class, 'index'])->name('klinik.home');
 
