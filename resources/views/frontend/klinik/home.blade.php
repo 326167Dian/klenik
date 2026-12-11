@@ -22,7 +22,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <x-seo />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b5d33'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='%23fff'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/png" href="{{ $img('favicon-btn.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -221,6 +221,9 @@
         .brand b{font-size:21px;white-space:nowrap}
         .menu{gap:20px}
         .menu a{white-space:nowrap}
+        .brand-logo{width:54px;height:54px;border-radius:50%;background:#fff;object-fit:contain;flex:none}
+        footer .brand-logo{box-shadow:0 0 0 3px rgba(255,255,255,.15)}
+        @media (max-width:640px){.brand-logo{width:42px;height:42px}}
         /* BTN: darurat, rawat inap, jadwal */
         .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7CFC9a;margin-right:4px;box-shadow:0 0 0 0 rgba(124,252,154,.7);animation:live 1.6s infinite}
         @keyframes live{70%{box-shadow:0 0 0 8px rgba(124,252,154,0)}100%{box-shadow:0 0 0 0 rgba(124,252,154,0)}}
@@ -299,7 +302,7 @@
 <header class="nav">
     <div class="wrap">
         <a href="{{ url('/') }}" class="brand" aria-label="{{ $klinik['nama'] }}">
-            <span class="brand-mark">+</span>
+            <img class="brand-logo" src="{{ $img('btn-logo-ikon.png') }}" alt="Logo {{ $klinik['nama'] }}">
             <span><b>{{ $klinik['nama'] }}</b><small>{{ $cfg['jenis'] }}</small></span>
         </a>
         <nav class="menu" id="menu">
@@ -554,7 +557,7 @@
     <div class="wrap">
         <div class="foot">
             <div>
-                <div class="brand" style="margin-bottom:18px"><span class="brand-mark">+</span><span><b style="color:#fff">{{ $klinik['nama'] }}</b><small style="color:#a9c2b8">{{ $cfg['jenis'] }}</small></span></div>
+                <div class="brand" style="margin-bottom:18px"><img class="brand-logo" src="{{ $img('btn-logo-ikon.png') }}" alt="Logo {{ $klinik['nama'] }}"><span><b style="color:#fff">{{ $klinik['nama'] }}</b><small style="color:#a9c2b8">{{ $cfg['jenis'] }}</small></span></div>
                 <p>{{ $klinik['alamat'] }}</p>
                 <p style="margin-top:10px">No. Sertifikat Standar: {{ $cfg['no_sertifikat'] }}</p>
             </div>
