@@ -55,14 +55,14 @@
                         </div>
                     </div>
                     <div class="col-md-5 mb-3">
-                        <label>Akun Login (level dokter)</label>
+                        <label>Akun Login (level dokter / pemilik)</label>
                         <select name="id_admin" class="form-select">
                             <option value="">-- belum ditautkan --</option>
                             @foreach ($akun as $a)
-                                <option value="{{ $a->id_admin }}" @selected(old('id_admin', $dokter->id_admin) == $a->id_admin)>{{ $a->nama_lengkap }} ({{ $a->username }})</option>
+                                <option value="{{ $a->id_admin }}" @selected(old('id_admin', $dokter->id_admin) == $a->id_admin)>{{ $a->nama_lengkap }} ({{ $a->username }}){{ $a->akses_level === 'pemilik' ? ' - pemilik' : '' }}</option>
                             @endforeach
                         </select>
-                        <small class="text-muted">Hanya akun ber-level <b>dokter</b> yang belum dipakai dokter lain. Buat akunnya di menu Operator.</small>
+                        <small class="text-muted">Akun ber-level <b>dokter</b>, atau <b>pemilik</b> bila pemilik klinik juga dokter (dobel fungsi). Hanya yang belum dipakai dokter lain. Buat akunnya di menu Operator.</small>
                     </div>
                 </div>
 

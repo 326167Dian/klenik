@@ -123,7 +123,8 @@ class InventoryPendaftaranController extends Controller
     {
         $admin = Auth::guard('admin')->user();
         $tgl = $request->query('tgl', now()->toDateString());
-        $dokterSaya = $admin->isDokter() ? Dokter::where('id_admin', $admin->id_admin)->first() : null;
+        // Filter otomatis ke pasien sendiri hanya untuk akun level dokter; pemilik yang juga dokter tetap melihat semua antrean.
+        $dokterSaya = ($admin->isDokter() && ! $admin->isPemilik()) ? Dokter::where('id_admin', $admin->id_admin)->first() : null;
         $idPoli = $request->query('poli');
         $idDokter = $request->query('dokter', $dokterSaya?->id_dokter);
 
