@@ -341,6 +341,10 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
     Route::get('/', [InventoryController::class, 'index'])->name('index');
     Route::get('/sales-chart-data', [InventoryController::class, 'salesChartData'])->name('sales-chart-data');
 
+    // Tutorial modul inventory: hanya untuk admin yang sudah login (grup auth:admin ini).
+    Route::get('/tutorial', [\App\Http\Controllers\InventoryTutorialController::class, 'index'])->name('tutorial.index');
+    Route::get('/tutorial/img/{file}', [\App\Http\Controllers\InventoryTutorialController::class, 'image'])->where('file', '[A-Za-z0-9_-]+\.jpg')->name('tutorial.img');
+
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [InventoryAdminController::class, 'index'])->name('index');
         Route::get('/create', [InventoryAdminController::class, 'create'])->name('create');
