@@ -505,6 +505,12 @@
                             <span class="nav-menu-item-title">Tutorial Inventory</span>
                         </a>
                     </li>
+                    <li class="nav-menu-item">
+                        <a href="{{ route('inventory.tutorial.rawat-jalan') }}" target="_blank" rel="noopener">
+                            <i class="feather icon-users"></i>
+                            <span class="nav-menu-item-title">Tutorial Rawat Jalan</span>
+                        </a>
+                    </li>
 
                     <li class="nav-menu-item">
                         <a href="javascript:void(0)" onclick="logoutConfirm(event)">

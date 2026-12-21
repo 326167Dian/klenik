@@ -16,6 +16,12 @@ class InventoryTutorialController extends Controller
         return view('inventory.tutorial.index');
     }
 
+    /** Tutorial alur pelayanan pasien rawat jalan (pendaftaran sampai obat diterima pasien). */
+    public function rawatJalan()
+    {
+        return view('inventory.tutorial.rawat-jalan');
+    }
+
     public function image(string $file)
     {
         abort_unless(preg_match('/^[A-Za-z0-9_-]+\.jpg$/', $file), 404);

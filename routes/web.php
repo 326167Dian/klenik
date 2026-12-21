@@ -343,6 +343,7 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
 
     // Tutorial modul inventory: hanya untuk admin yang sudah login (grup auth:admin ini).
     Route::get('/tutorial', [\App\Http\Controllers\InventoryTutorialController::class, 'index'])->name('tutorial.index');
+    Route::get('/tutorial/rawat-jalan', [\App\Http\Controllers\InventoryTutorialController::class, 'rawatJalan'])->name('tutorial.rawat-jalan');
     Route::get('/tutorial/img/{file}', [\App\Http\Controllers\InventoryTutorialController::class, 'image'])->where('file', '[A-Za-z0-9_-]+\.jpg')->name('tutorial.img');
 
     Route::prefix('admin')->name('admin.')->group(function () {
