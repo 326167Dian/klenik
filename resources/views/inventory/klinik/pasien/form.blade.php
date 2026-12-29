@@ -84,6 +84,12 @@
 
                 <h6 class="text-muted mt-2">Klinis &amp; Penjamin</h6>
                 <div class="row">
+                    <div class="col-12 mb-3">
+                        <label>Catatan</label>
+                        <input type="text" name="catatan" maxlength="500" class="form-control" value="{{ old('catatan', $pasien->catatan) }}">
+                    </div>
+                </div>
+                <div class="row">
                     <div class="col-md-5 mb-3">
                         <label class="text-danger">Riwayat Alergi Obat/Makanan</label>
                         <input type="text" name="alergi" maxlength="255" class="form-control" value="{{ old('alergi', $pasien->alergi) }}" placeholder="kosongkan bila tidak ada">

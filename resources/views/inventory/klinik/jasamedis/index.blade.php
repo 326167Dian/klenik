@@ -11,7 +11,7 @@
                 <div class="col-md-2"><label class="form-label small mb-0">Sampai</label><input type="date" name="akhir" value="{{ $akhir }}" class="form-control form-control-sm"></div>
                 <div class="col-md-2"><button class="btn btn-sm btn-secondary">Tampilkan</button></div>
             </form>
-            <div class="alert alert-light border small">Jasa medis dihitung dari nilai <b>jasa medis</b> tiap tindakan (Master Tindakan) yang dicatat dokter, hanya untuk tagihan yang sudah <b>lunas</b> di Kasir Klinik. Diskon kasir tidak mengurangi jasa medis.</div>
+            <div class="alert alert-light border small">Jasa medis dihitung dari nilai <b>jasa dokter</b> tiap tindakan (Master Tindakan) yang dicatat dokter, hanya untuk tagihan yang sudah <b>lunas</b> di Kasir Klinik. Diskon kasir tidak mengurangi jasa medis.</div>
             <table class="table table-sm table-bordered align-middle">
                 <thead><tr><th>Dokter</th><th class="text-end">Pasien (lunas)</th><th class="text-end">Total jasa medis</th><th class="text-end">Belum dibayar</th><th></th></tr></thead>
                 <tbody>
@@ -29,6 +29,20 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    <div class="card mt-3">
+        <div class="card-header"><h3 class="card-title mb-0">Rekap Komponen Tarif</h3></div>
+        <div class="card-body">
+            <table class="table table-sm table-bordered mb-1">
+                <thead><tr>@foreach (\App\Models\Tindakan::KOMPONEN as $label)<th class="text-end">{{ $label }}</th>@endforeach<th class="text-end">Total</th></tr></thead>
+                <tbody><tr>
+                    @foreach (\App\Models\Tindakan::KOMPONEN as $kolom => $label)<td class="text-end">{{ $rp($komponen->{$kolom}) }}</td>@endforeach
+                    <td class="text-end"><b>{{ $rp(array_sum((array) $komponen)) }}</b></td>
+                </tr></tbody>
+            </table>
+            <small class="text-muted">Dari tindakan pada tagihan yang lunas dalam periode di atas, sebelum diskon kasir.</small>
         </div>
     </div>
 

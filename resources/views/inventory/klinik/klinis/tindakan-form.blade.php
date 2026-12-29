@@ -35,14 +35,20 @@
                         <label>Kode ICD-9-CM</label>
                         <input type="text" name="kode_icd9" maxlength="10" class="form-control" value="{{ old('kode_icd9', $t->kode_icd9) }}">
                     </div>
-                    <div class="col-md-3 mb-3">
+                    @foreach (\App\Models\Tindakan::KOMPONEN as $kolom => $label)
+                        <div class="col-md-2 mb-3">
+                            <label>{{ $label }} (Rp)</label>
+                            <input type="number" min="0" step="any" name="{{ $kolom }}" required class="form-control komponen-tarif" value="{{ old($kolom, $t->{$kolom} ?? 0) }}">
+                        </div>
+                    @endforeach
+                    <div class="col-md-2 mb-3">
                         <label>Tarif (Rp)</label>
-                        <input type="number" min="0" step="any" name="tarif" required class="form-control" value="{{ old('tarif', $t->tarif ?? 0) }}">
+                        <input type="text" id="tarif-total" class="form-control fw-bold" readonly>
+                        <small class="text-muted">Jumlah semua jasa.</small>
                     </div>
                     <div class="col-md-3 mb-3">
-                        <label>Jasa Medis (Rp)</label>
-                        <input type="number" min="0" step="any" name="jasa_medis" required class="form-control" value="{{ old('jasa_medis', $t->jasa_medis ?? 0) }}">
-                        <small class="text-muted">Bagian tarif untuk dokter/perawat.</small>
+                        <label>Tipe</label>
+                        <input type="text" name="tipe" maxlength="20" class="form-control text-uppercase" value="{{ old('tipe', $t->tipe ?? 'REGULER') }}">
                     </div>
                     <div class="col-md-4 mb-3">
                         <label>Paket BHP (opsional)</label>
@@ -67,4 +73,18 @@
             </div>
         </form>
     </div>
+
+    <script>
+        (function () {
+            const isian = document.querySelectorAll('.komponen-tarif');
+            const total = document.getElementById('tarif-total');
+            const hitung = () => {
+                let n = 0;
+                isian.forEach(i => n += parseFloat(i.value) || 0);
+                total.value = n.toLocaleString('id-ID');
+            };
+            isian.forEach(i => i.addEventListener('input', hitung));
+            hitung();
+        })();
+    </script>
 @endsection

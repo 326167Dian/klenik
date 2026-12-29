@@ -511,6 +511,14 @@
                             <span class="nav-menu-item-title">Tutorial Rawat Jalan</span>
                         </a>
                     </li>
+                    @if (auth('admin')->user()?->isPemilik())
+                        <li class="nav-menu-item {{ request()->routeIs('inventory.tutorial.video.*') ? 'active' : '' }}">
+                            <a href="{{ route('inventory.tutorial.video.index') }}">
+                                <i class="feather icon-video"></i>
+                                <span class="nav-menu-item-title">Isi Video Tutorial</span>
+                            </a>
+                        </li>
+                    @endif
 
                     <li class="nav-menu-item">
                         <a href="javascript:void(0)" onclick="logoutConfirm(event)">

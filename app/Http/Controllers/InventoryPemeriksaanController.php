@@ -206,8 +206,10 @@ class InventoryPemeriksaanController extends Controller
             $master = Tindakan::whereIn('id_tindakan', collect($v['tindakan'] ?? [])->pluck('id_tindakan'))->get()->keyBy('id_tindakan');
             foreach ($v['tindakan'] ?? [] as $t) {
                 $m = $master[$t['id_tindakan']];
+                // Komponen tarif (sarana, pelayanan, dokter, bidan, perawat) ikut dibekukan, dikali qty.
+                $jasa = collect(Tindakan::KOMPONEN)->map(fn ($label, $kolom) => round($t['qty'] * $m->{$kolom}, 2))->all();
                 $pem->tindakan()->create(['id_tindakan' => $m->id_tindakan, 'nm_tindakan' => $m->nm_tindakan, 'qty' => $t['qty'],
-                    'tarif' => $m->tarif, 'subtotal' => round($t['qty'] * $m->tarif, 2), 'jasa_medis' => round($t['qty'] * $m->jasa_medis, 2), 'keterangan' => $t['keterangan'] ?? null]);
+                    'tarif' => $m->tarif, 'subtotal' => round($t['qty'] * $m->tarif, 2), 'keterangan' => $t['keterangan'] ?? null] + $jasa);
             }
 
             // Resep (ganti semua isi selama belum diproses farmasi)
@@ -290,6 +292,8 @@ class InventoryPemeriksaanController extends Controller
 
         return response()->json(Icd10::where('aktif', true)
             ->where(fn ($w) => $w->where('kode', 'like', "{$q}%")->orWhere('nama', 'like', "%{$q}%")->orWhere('nama_en', 'like', "%{$q}%"))
+            // Kode bernama Indonesia tampil lebih dulu; impor eClinic (nama Inggris) menyusul.
+            ->orderByRaw("CASE WHEN nama = COALESCE(nama_en, '') THEN 1 ELSE 0 END")
             ->orderBy('kode')->limit(20)->get(['kode', 'nama']));
     }
 

@@ -345,6 +345,9 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
     Route::get('/tutorial', [\App\Http\Controllers\InventoryTutorialController::class, 'index'])->name('tutorial.index');
     Route::get('/tutorial/rawat-jalan', [\App\Http\Controllers\InventoryTutorialController::class, 'rawatJalan'])->name('tutorial.rawat-jalan');
     Route::get('/tutorial/img/{file}', [\App\Http\Controllers\InventoryTutorialController::class, 'image'])->where('file', '[A-Za-z0-9_-]+\.jpg')->name('tutorial.img');
+    // Form link video YouTube per tahap tutorial: khusus pemilik (dicek di controller).
+    Route::get('/tutorial/video', [\App\Http\Controllers\InventoryTutorialVideoController::class, 'index'])->name('tutorial.video.index');
+    Route::put('/tutorial/video/{halaman}', [\App\Http\Controllers\InventoryTutorialVideoController::class, 'update'])->name('tutorial.video.update');
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [InventoryAdminController::class, 'index'])->name('index');

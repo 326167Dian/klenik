@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TutorialVideo;
+use Illuminate\Support\Facades\Auth;
+
 /**
  * Tutorial modul inventory (20 tutorial bergambar).
  * Halaman dan gambarnya hanya bisa dibuka admin yang sudah login,
@@ -13,13 +16,22 @@ class InventoryTutorialController extends Controller
 {
     public function index()
     {
-        return view('inventory.tutorial.index');
+        return view('inventory.tutorial.index', $this->dataVideo('inventory'));
     }
 
     /** Tutorial alur pelayanan pasien rawat jalan (pendaftaran sampai obat diterima pasien). */
     public function rawatJalan()
     {
-        return view('inventory.tutorial.rawat-jalan');
+        return view('inventory.tutorial.rawat-jalan', $this->dataVideo('rawat-jalan'));
+    }
+
+    /** Video per tahap; link hanya boleh diisi pemilik (lihat InventoryTutorialVideoController). */
+    private function dataVideo(string $halaman): array
+    {
+        return [
+            'video' => TutorialVideo::untukHalaman($halaman),
+            'bolehIsiVideo' => (bool) Auth::guard('admin')->user()?->isPemilik(),
+        ];
     }
 
     public function image(string $file)

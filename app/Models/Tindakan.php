@@ -16,9 +16,24 @@ class Tindakan extends Model
         'lainnya' => 'Lainnya',
     ];
 
-    protected $fillable = ['kd_tindakan', 'nm_tindakan', 'kategori', 'tarif', 'jasa_medis', 'id_paket_bhp', 'kode_icd9', 'aktif'];
+    /** Komponen tarif (sama dengan eClinic). Tarif = jumlah semuanya; jasa_medis = jasa dokter. */
+    public const KOMPONEN = [
+        'jasa_sarana' => 'Jasa Sarana',
+        'jasa_pelayanan' => 'Jasa Pelayanan',
+        'jasa_medis' => 'Jasa Dokter',
+        'jasa_bidan' => 'Jasa Bidan',
+        'jasa_perawat' => 'Jasa Perawat',
+    ];
 
-    protected $casts = ['tarif' => 'double', 'jasa_medis' => 'double', 'aktif' => 'boolean'];
+    protected $fillable = [
+        'kd_tindakan', 'nm_tindakan', 'kategori', 'tipe', 'tarif', 'jasa_sarana', 'jasa_pelayanan', 'jasa_medis',
+        'jasa_bidan', 'jasa_perawat', 'id_paket_bhp', 'kode_icd9', 'aktif',
+    ];
+
+    protected $casts = [
+        'tarif' => 'double', 'jasa_sarana' => 'double', 'jasa_pelayanan' => 'double', 'jasa_medis' => 'double',
+        'jasa_bidan' => 'double', 'jasa_perawat' => 'double', 'aktif' => 'boolean',
+    ];
 
     public function paketBhp()
     {

@@ -12,7 +12,7 @@ class Icd10 extends Model
     public $incrementing = false;
     public $timestamps = false;
 
-    protected $fillable = ['kode', 'nama', 'nama_en', 'aktif'];
+    protected $fillable = ['kode', 'nama', 'nama_en', 'induk', 'aktif'];
 
     protected $casts = ['aktif' => 'boolean'];
 }
