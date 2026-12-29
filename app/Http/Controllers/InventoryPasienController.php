@@ -153,6 +153,7 @@ class InventoryPasienController extends Controller
             'pekerjaan' => 'nullable|string|max:60',
             'nm_penanggung' => 'nullable|string|max:100',
             'alergi' => 'nullable|string|max:255',
+            'catatan' => 'nullable|string|max:500',
             'id_penjamin' => 'nullable|exists:penjamin,id_penjamin',
             'no_kartu' => 'nullable|string|max:50',
         ], [

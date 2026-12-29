@@ -30,6 +30,9 @@
                     <table class="table table-sm table-borderless mb-0">
                         <tr><td style="width: 150px">Telepon</td><td>: {{ $p->tlp ?: '-' }}</td></tr>
                         <tr><td>Alamat</td><td>: {{ $p->alamat ?: '-' }}</td></tr>
+                        @if ($p->catatan)
+                            <tr><td>Catatan</td><td>: {{ $p->catatan }}</td></tr>
+                        @endif
                         <tr><td>Penanggung</td><td>: {{ $p->nm_penanggung ?: '-' }}</td></tr>
                         <tr><td>Penjamin</td><td>: {{ $p->penjamin->nm_penjamin ?? '-' }} {{ $p->no_kartu ? '(' . $p->no_kartu . ')' : '' }}</td></tr>
                     </table>

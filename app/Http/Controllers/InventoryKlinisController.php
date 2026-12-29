@@ -22,7 +22,7 @@ class InventoryKlinisController extends Controller
         return view('inventory.klinik.klinis.index', [
             'judul' => 'Inventory',
             'tindakan' => Tindakan::with('paketBhp')->orderByDesc('aktif')->orderBy('kategori')->orderBy('nm_tindakan')->get(),
-            'icd' => Icd10::when($q !== '', fn ($w) => $w->where('kode', 'like', "{$q}%")->orWhere('nama', 'like', "%{$q}%"))
+            'icd' => Icd10::when($q !== '', fn ($w) => $w->where('kode', 'like', "{$q}%")->orWhere('nama', 'like', "%{$q}%")->orWhere('nama_en', 'like', "%{$q}%"))
                 ->orderBy('kode')->paginate(30, ['*'], 'hal')->withQueryString(),
             'jmlIcd' => Icd10::count(),
             'q' => $q,
@@ -76,11 +76,14 @@ class InventoryKlinisController extends Controller
             'kd_tindakan' => ['required', 'string', 'max:20', 'alpha_dash', Rule::unique('tindakan', 'kd_tindakan')->ignore($t?->id_tindakan, 'id_tindakan')],
             'nm_tindakan' => 'required|string|max:150',
             'kategori' => ['required', Rule::in(array_keys(Tindakan::KATEGORI))],
-            'tarif' => 'required|numeric|min:0',
-            'jasa_medis' => 'required|numeric|min:0|lte:tarif',
+            'tipe' => 'nullable|string|max:20',
+            ...array_fill_keys(array_keys(Tindakan::KOMPONEN), 'required|numeric|min:0'),
             'id_paket_bhp' => 'nullable|exists:paket_bhp,id_paket_bhp',
             'kode_icd9' => 'nullable|string|max:10',
-        ], ['jasa_medis.lte' => 'Jasa medis tidak boleh melebihi tarif.']);
+        ], [], array_map('mb_strtolower', Tindakan::KOMPONEN));
+        // Tarif selalu jumlah komponennya, tidak diisi terpisah.
+        $data['tarif'] = array_sum(array_intersect_key($data, Tindakan::KOMPONEN));
+        $data['tipe'] = strtoupper(trim((string) ($data['tipe'] ?? ''))) ?: 'REGULER';
         $data['kd_tindakan'] = strtoupper($data['kd_tindakan']);
         $data['aktif'] = $request->boolean('aktif');
 

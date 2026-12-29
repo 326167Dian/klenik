@@ -13,7 +13,7 @@ class Pasien extends Model
 
     protected $fillable = [
         'no_rm', 'nik', 'nm_pasien', 'jk', 'tempat_lahir', 'tgl_lahir', 'gol_darah', 'tlp', 'alamat',
-        'pekerjaan', 'nm_penanggung', 'alergi', 'id_penjamin', 'no_kartu', 'id_pelanggan', 'id_admin',
+        'pekerjaan', 'nm_penanggung', 'alergi', 'catatan', 'id_penjamin', 'no_kartu', 'id_pelanggan', 'id_admin',
     ];
 
     protected $casts = ['tgl_lahir' => 'date'];
@@ -28,10 +28,14 @@ class Pasien extends Model
         return $this->hasMany(Kunjungan::class, 'id_pasien', 'id_pasien')->orderByDesc('id_kunjungan');
     }
 
-    /** No RM 6 digit berurutan: 000001, 000002, ... */
+    /**
+     * No RM 6 digit berurutan: 000001, 000002, ...
+     * Pasien pindahan eClinic memakai No eRM lama (8 digit) dan tidak ikut dihitung,
+     * supaya nomor baru tidak bentrok dengan No eRM lain yang menyusul diimpor.
+     */
     public static function noRmBaru(): string
     {
-        $max = DB::table('pasien')->lockForUpdate()->max(DB::raw('CAST(no_rm AS UNSIGNED)'));
+        $max = DB::table('pasien')->whereRaw('CHAR_LENGTH(no_rm) <= 6')->lockForUpdate()->max(DB::raw('CAST(no_rm AS UNSIGNED)'));
 
         return str_pad((string) (((int) $max) + 1), 6, '0', STR_PAD_LEFT);
     }

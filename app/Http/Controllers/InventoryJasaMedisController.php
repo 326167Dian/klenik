@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BayarJasaMedis;
 use App\Models\Dokter;
 use App\Models\JurnalKas;
+use App\Models\Tindakan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,7 @@ class InventoryJasaMedisController extends Controller
             'akhir' => $akhir,
             'dokter' => Dokter::orderBy('nm_dokter')->get()->filter(fn ($d) => $d->aktif || isset($rekap[$d->id_dokter])),
             'rekap' => $rekap,
+            'komponen' => $this->rekapKomponen($awal, $akhir),
             'riwayat' => BayarJasaMedis::with(['dokter', 'petugas'])->orderByDesc('id_bayar')->limit(50)->get(),
             'admin' => Auth::guard('admin')->user(),
         ]);
@@ -178,6 +180,18 @@ class InventoryJasaMedisController extends Controller
     }
 
     // ---------------------------------------------------------------
+
+    /** Total kelima komponen tarif (sarana, pelayanan, dokter, bidan, perawat) dari tagihan lunas dalam periode. */
+    private function rekapKomponen(string $awal, string $akhir): object
+    {
+        $kolom = collect(array_keys(Tindakan::KOMPONEN))->map(fn ($k) => "COALESCE(SUM(pt.$k), 0) AS $k")->implode(', ');
+
+        return DB::table('pemeriksaan_tindakan as pt')
+            ->join('pemeriksaan as pm', 'pm.id_pemeriksaan', '=', 'pt.id_pemeriksaan')
+            ->whereIn('pm.id_kunjungan', DB::table('tagihan')->select('id_kunjungan')->where('status', 'lunas')
+                ->whereBetween('tgl_bayar', [$awal . ' 00:00:00', $akhir . ' 23:59:59']))
+            ->selectRaw($kolom)->first();
+    }
 
     /** Tagihan lunas dalam periode + nilai jasa medisnya (j.jasa) + penanda sudah dibayar (bd.id). */
     private function query(string $awal, string $akhir)

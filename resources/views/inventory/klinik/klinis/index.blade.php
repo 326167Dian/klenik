@@ -8,10 +8,10 @@
             <h3 class="card-title mb-0">Master Tindakan &amp; Tarif</h3>
             <a href="{{ route('inventory.klinis.tindakan-create') }}" class="btn btn-sm btn-primary"><i class="fas fa-plus"></i> Tambah Tindakan</a>
         </div>
-        <div class="card-body">
+        <div class="card-body table-responsive">
             <table class="table table-sm table-bordered table-striped">
                 <thead>
-                    <tr><th>Kode</th><th>Tindakan</th><th>Kategori</th><th class="text-end">Tarif</th><th class="text-end">Jasa Medis</th><th>Paket BHP</th><th>Status</th><th>Aksi</th></tr>
+                    <tr><th>Kode</th><th>Tindakan</th><th>Kategori</th><th class="text-end">Tarif</th>@foreach (\App\Models\Tindakan::KOMPONEN as $label)<th class="text-end">{{ $label }}</th>@endforeach<th>Paket BHP</th><th>Status</th><th>Aksi</th></tr>
                 </thead>
                 <tbody>
                     @foreach ($tindakan as $t)
@@ -20,7 +20,9 @@
                             <td>{{ $t->nm_tindakan }}{{ $t->kode_icd9 ? ' (ICD-9 ' . $t->kode_icd9 . ')' : '' }}</td>
                             <td>{{ \App\Models\Tindakan::KATEGORI[$t->kategori] ?? $t->kategori }}</td>
                             <td class="text-end {{ $t->tarif <= 0 ? 'text-danger' : '' }}">{{ number_format($t->tarif, 0, ',', '.') }}</td>
-                            <td class="text-end">{{ number_format($t->jasa_medis, 0, ',', '.') }}</td>
+                            @foreach (\App\Models\Tindakan::KOMPONEN as $kolom => $label)
+                                <td class="text-end">{{ number_format($t->{$kolom} ?? 0, 0, ',', '.') }}</td>
+                            @endforeach
                             <td class="small">{{ $t->paketBhp->nm_paket ?? '-' }}</td>
                             <td><span class="badge bg-{{ $t->aktif ? 'success' : 'secondary' }}">{{ $t->aktif ? 'Aktif' : 'Nonaktif' }}</span></td>
                             <td class="text-nowrap">
@@ -36,7 +38,7 @@
                     @endforeach
                 </tbody>
             </table>
-            <small class="text-muted">Tarif bawaan masih Rp0 (merah) — isi sesuai tarif klinik. Tarif dibekukan saat dokter mencatat tindakan.</small>
+            <small class="text-muted">Tarif = jumlah semua jasa. Yang masih Rp0 tampil merah — isi sesuai tarif klinik. Tarif dibekukan saat dokter mencatat tindakan.</small>
         </div>
     </div>
 
