@@ -243,10 +243,26 @@ class Admin extends Authenticatable
         return $this->akses_level === 'apoteker';
     }
 
+    /**
+     * Boleh bertindak sebagai dokter (SOAP, diagnosa, e-resep, surat medis).
+     * Level dokter selalu boleh. Level pemilik juga boleh bila akunnya ditautkan
+     * ke data dokter aktif di menu Poli & Dokter (pemilik klinik yang juga dokter,
+     * jadi dobel fungsi tanpa perlu akun kedua).
+     */
     public function isDokter(): bool
     {
-        return $this->akses_level === 'dokter';
+        if ($this->akses_level === 'dokter') {
+            return true;
+        }
+        if ($this->akses_level !== 'pemilik' || ! $this->id_admin) {
+            return false;
+        }
+
+        return $this->pemilikDokterCache ??= Dokter::aktif()->where('id_admin', $this->id_admin)->exists();
     }
+
+    /** Cache hasil cek pemilik-dokter per request (bukan kolom database). */
+    protected ?bool $pemilikDokterCache = null;
 
     public function isPerawat(): bool
     {

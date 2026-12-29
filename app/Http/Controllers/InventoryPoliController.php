@@ -131,14 +131,14 @@ class InventoryPoliController extends Controller
 
     private function dataFormDokter(Dokter $dokter): array
     {
-        // akun login level dokter yang belum dipakai dokter lain
+        // akun login level dokter (atau pemilik yang juga dokter) yang belum dipakai dokter lain
         $terpakai = Dokter::whereNotNull('id_admin')->where('id_dokter', '!=', $dokter->id_dokter ?? 0)->pluck('id_admin');
 
         return [
             'judul' => 'Inventory',
             'dokter' => $dokter,
             'poli' => Poli::aktif()->orderBy('kd_poli')->get(),
-            'akun' => Admin::where('akses_level', 'dokter')->whereNotIn('id_admin', $terpakai)->orderBy('nama_lengkap')->get(),
+            'akun' => Admin::whereIn('akses_level', ['dokter', 'pemilik'])->whereNotIn('id_admin', $terpakai)->orderBy('nama_lengkap')->get(),
         ];
     }
 
@@ -146,7 +146,7 @@ class InventoryPoliController extends Controller
     {
         $data = $request->validate([
             'nm_dokter' => 'required|string|max:100',
-            'id_admin' => ['nullable', 'integer', Rule::exists('admin', 'id_admin')->where('akses_level', 'dokter'),
+            'id_admin' => ['nullable', 'integer', Rule::exists('admin', 'id_admin')->whereIn('akses_level', ['dokter', 'pemilik']),
                 Rule::unique('dokter', 'id_admin')->ignore($dokter?->id_dokter, 'id_dokter')],
             'spesialisasi' => 'nullable|string|max:100',
             'no_sip' => 'nullable|string|max:100',
@@ -161,7 +161,7 @@ class InventoryPoliController extends Controller
             'jadwal.*.jam_selesai' => 'required|date_format:H:i|after:jadwal.*.jam_mulai',
             'jadwal.*.kuota' => 'nullable|integer|min:0|max:999',
         ], [
-            'id_admin.exists' => 'Akun login harus berlevel dokter.',
+            'id_admin.exists' => 'Akun login harus berlevel dokter atau pemilik.',
             'id_admin.unique' => 'Akun login ini sudah dipakai dokter lain.',
             'jadwal.*.jam_selesai.after' => 'Jam selesai jadwal harus setelah jam mulai.',
         ]);
