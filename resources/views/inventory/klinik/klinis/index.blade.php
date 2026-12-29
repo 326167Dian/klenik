@@ -9,7 +9,7 @@
             <a href="{{ route('inventory.klinis.tindakan-create') }}" class="btn btn-sm btn-primary"><i class="fas fa-plus"></i> Tambah Tindakan</a>
         </div>
         <div class="card-body table-responsive">
-            <table class="table table-sm table-bordered table-striped">
+            <table id="tabel-tindakan" class="table table-sm table-bordered table-striped">
                 <thead>
                     <tr><th>Kode</th><th>Tindakan</th><th>Kategori</th><th class="text-end">Tarif</th>@foreach (\App\Models\Tindakan::KOMPONEN as $label)<th class="text-end">{{ $label }}</th>@endforeach<th>Paket BHP</th><th>Status</th><th>Aksi</th></tr>
                 </thead>
@@ -91,3 +91,14 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    $(function () {
+        $('#tabel-tindakan').DataTable({
+            order: [],
+            columnDefs: [{ orderable: false, targets: -1 }],
+        });
+    });
+</script>
+@endpush

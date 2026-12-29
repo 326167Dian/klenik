@@ -62,7 +62,16 @@
                     </div>
                     <div class="col-md-3 mb-3">
                         <label>Tanggal Lahir</label>
-                        <input type="date" name="tgl_lahir" class="form-control" value="{{ old('tgl_lahir', optional($pasien->tgl_lahir)->format('Y-m-d')) }}">
+                        <input type="date" name="tgl_lahir" id="tgl_lahir" class="form-control" value="{{ old('tgl_lahir', optional($pasien->tgl_lahir)->format('Y-m-d')) }}">
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label>Umur (kalau lupa tanggal lahir)</label>
+                        <div class="d-flex gap-1">
+                            <input type="number" id="umur_tahun" class="form-control form-control-sm" placeholder="Thn" min="0" max="150">
+                            <input type="number" id="umur_bulan" class="form-control form-control-sm" placeholder="Bln lahir" min="1" max="12">
+                            <input type="number" id="umur_tanggal" class="form-control form-control-sm" placeholder="Tgl lahir" min="1" max="31">
+                        </div>
+                        <small class="text-muted" id="umur-hasil"></small>
                     </div>
                     <div class="col-md-3 mb-3">
                         <label>Telepon / WA</label>
@@ -180,6 +189,89 @@
         nik.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cek(true); } });
         nik.addEventListener('input', () => { if (nik.value.replace(/\D/g, '').length === 16) cek(false); else { box.classList.add('d-none'); terakhir = ''; } });
         nik.addEventListener('blur', () => cek(false));
+    })();
+
+    // Sinkronisasi dua arah Tanggal Lahir <-> Umur (Tahun/Bulan/Tanggal lahir).
+    // Banyak pasien lansia tidak ingat tanggal lahir pastinya, tapi ingat umurnya
+    // sekarang + bulan & tanggal lahirnya (mis. "48 tahun, lahir bulan 4 tanggal 29") --
+    // dari situ tahun lahirnya bisa dihitung balik.
+    (function () {
+        const tglLahir = document.getElementById('tgl_lahir');
+        const umurTahun = document.getElementById('umur_tahun');
+        const umurBulan = document.getElementById('umur_bulan');
+        const umurTanggal = document.getElementById('umur_tanggal');
+        const umurHasil = document.getElementById('umur-hasil');
+        if (! tglLahir || ! umurTahun || ! umurBulan || ! umurTanggal) return;
+
+        const namaBulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+        function diffUmur(lahir, now) {
+            let tahun = now.getFullYear() - lahir.getFullYear();
+            let bulan = now.getMonth() - lahir.getMonth();
+            let hari = now.getDate() - lahir.getDate();
+            if (hari < 0) {
+                bulan--;
+                hari += new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+            }
+            if (bulan < 0) {
+                tahun--;
+                bulan += 12;
+            }
+            return { tahun, bulan, hari };
+        }
+
+        function tampilkanHasil(lahir) {
+            if (! umurHasil) return;
+            const d = diffUmur(lahir, new Date());
+            umurHasil.textContent = '= ' + lahir.getDate() + ' ' + namaBulan[lahir.getMonth() + 1] + ' ' + lahir.getFullYear()
+                + ' (' + d.tahun + ' Th ' + d.bulan + ' Bl ' + d.hari + ' Hr)';
+        }
+
+        // Tanggal Lahir diisi langsung (tahu pastinya) -> isi ulang 3 kotak Umur.
+        function dariTanggalLahir() {
+            if (! tglLahir.value) {
+                umurTahun.value = umurBulan.value = umurTanggal.value = '';
+                if (umurHasil) umurHasil.textContent = '';
+                return;
+            }
+            const lahir = new Date(tglLahir.value);
+            if (isNaN(lahir)) return;
+            const d = diffUmur(lahir, new Date());
+            umurTahun.value = d.tahun;
+            umurBulan.value = lahir.getMonth() + 1;
+            umurTanggal.value = lahir.getDate();
+            tampilkanHasil(lahir);
+        }
+
+        // 3 kotak Umur diisi (tidak tahu tanggal lahir pastinya) -> hitung balik Tanggal Lahir.
+        function dariUmur() {
+            const tahun = parseInt(umurTahun.value, 10);
+            const bulan = parseInt(umurBulan.value, 10);
+            const tanggal = parseInt(umurTanggal.value, 10);
+            if (! Number.isInteger(tahun) || ! Number.isInteger(bulan) || ! Number.isInteger(tanggal)
+                || tahun < 0 || bulan < 1 || bulan > 12 || tanggal < 1 || tanggal > 31) {
+                return;
+            }
+
+            const now = new Date();
+            const sudahUlangTahun = (now.getMonth() + 1 > bulan) || (now.getMonth() + 1 === bulan && now.getDate() >= tanggal);
+            const tahunLahir = now.getFullYear() - tahun - (sudahUlangTahun ? 0 : 1);
+            const lahir = new Date(tahunLahir, bulan - 1, tanggal);
+
+            if (lahir.getMonth() !== bulan - 1 || lahir.getDate() !== tanggal) {
+                if (umurHasil) umurHasil.textContent = 'Tanggal tidak valid untuk bulan tsb.';
+                return;
+            }
+
+            const pad = n => String(n).padStart(2, '0');
+            tglLahir.value = lahir.getFullYear() + '-' + pad(lahir.getMonth() + 1) + '-' + pad(lahir.getDate());
+            tampilkanHasil(lahir);
+        }
+
+        tglLahir.addEventListener('change', dariTanggalLahir);
+        [umurTahun, umurBulan, umurTanggal].forEach(el => el.addEventListener('input', dariUmur));
+
+        dariTanggalLahir();
     })();
 </script>
 @endpush
