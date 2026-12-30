@@ -83,7 +83,7 @@
         <tr>
             <td>( {{ $d->pembuat->nama_lengkap ?? '................' }} )</td>
             <td>( {{ $d->pengirim->nama_lengkap ?? '................' }} )</td>
-            <td>( {{ $d->penerima->nama_lengkap ?? '................' }} )</td>
+            <td>( {{ $d->nm_penerima ?: '................' }} )</td>
         </tr>
     </table>
 

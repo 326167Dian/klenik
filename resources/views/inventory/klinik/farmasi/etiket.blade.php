@@ -26,9 +26,10 @@
         .etiket.biru { border-top: 4mm solid #1d4ed8; }
         .kop { font-weight: bold; font-size: 8.5pt; border-bottom: 1px solid #000; padding-bottom: .5mm; }
         .baris { display: flex; justify-content: space-between; font-size: 7pt; }
-        .nama-pasien { font-weight: bold; margin-top: .5mm; }
-        .signa { font-size: 13pt; font-weight: bold; text-align: center; margin: 1mm 0 0; }
-        .aturan { text-align: center; font-size: 8.5pt; }
+        .nama-pasien { font-weight: bold; font-size: 13pt; text-align: center; margin-top: 1mm; }
+        .nama-pasien .umur { font-weight: normal; font-size: 7.5pt; }
+        .signa { font-size: 9.5pt; font-weight: bold; text-align: center; margin: 1mm 0 0; }
+        .aturan { text-align: center; font-size: 8pt; }
         .obat { font-size: 7.5pt; position: absolute; bottom: 2mm; left: 3mm; right: 3mm; }
         @media print { .no-print { display: none; } }
     </style>
@@ -39,7 +40,7 @@
             <div class="etiket {{ $l['luar'] ? 'biru' : 'putih' }}">
                 <div class="kop">{{ $header->satu ?? 'KLINIK' }}</div>
                 <div class="baris"><span>{{ $r->no_resep }}</span><span>{{ ($r->waktu_siap ?? now())->format('d-m-Y') }}</span></div>
-                <div class="nama-pasien">{{ $r->pasien->nm_pasien }} <span style="font-weight: normal;">({{ $r->pasien->umur() }})</span></div>
+                <div class="nama-pasien">{{ $r->pasien->nm_pasien }} <span class="umur">({{ $r->pasien->umur() }})</span></div>
                 <div class="signa">{{ $l['signa'] }}</div>
                 <div class="aturan">{{ $l['aturan'] ?: ($l['luar'] ? 'OBAT LUAR' : '') }}</div>
                 <div class="obat">{{ $l['nama'] }} · {{ $l['jumlah'] }}{{ $l['ed'] ? ' · ED ' . \Carbon\Carbon::parse($l['ed'])->format('m/Y') : '' }}</div>

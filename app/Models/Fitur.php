@@ -44,6 +44,18 @@ class Fitur extends Model
      */
     public const NAMA_TRANSISI = 'transisi';
 
+    /**
+     * Dokter menulis di buku status & resep kertas; kasir yang menyalin tindakan (tarif boleh diubah)
+     * dan resep ke aplikasi. Bawaan: tidak aktif (dokter mengisi sendiri).
+     * Lihat App\Http\Controllers\InventoryKasirSalinController.
+     */
+    public const NAMA_PENYALINAN = 'Mode Penyalinan';
+
+    public static function isPenyalinanAktif(): bool
+    {
+        return strtoupper((string) static::where('fitur', self::NAMA_PENYALINAN)->value('acc')) === 'Y';
+    }
+
     public static function isPremiumAktif(): bool
     {
         return strtoupper((string) static::where('fitur', 'premium')->value('acc')) === 'Y';

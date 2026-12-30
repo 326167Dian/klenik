@@ -7,6 +7,7 @@
     <div class="mb-3"><a href="{{ route('inventory.rekam-medis.show', $p->id_pasien) }}" class="btn btn-sm btn-secondary">&laquo; Rekam medis</a></div>
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
 
+    @if ($salinan)<div class="alert alert-info">Anda menyalin <b>surat kertas yang sudah dibuat dan ditandatangani dokter</b>. Isi persis seperti di surat itu. Bila suratnya belum ada, minta dokter membuatnya dulu.</div>@endif
     <div class="card">
         <div class="card-body">
             <div class="small mb-3">
@@ -16,6 +17,11 @@
             <form method="POST" action="{{ route('inventory.rekam-medis.surat.store', $k->id_kunjungan) }}" class="row g-2">
                 @csrf
                 <input type="hidden" name="jenis" value="{{ $jenis }}">
+                @if ($salinan)
+                    <div class="col-md-3"><label class="form-label small mb-0">Tanggal di surat kertas</label><input type="date" name="tgl_surat" max="{{ now()->toDateString() }}" value="{{ old('tgl_surat', $k->tgl_kunjungan->toDateString()) }}" class="form-control form-control-sm" required></div>
+                    <div class="col-md-4"><label class="form-label small mb-0">Nomor surat kertas (bila ada)</label><input name="no_surat_kertas" maxlength="50" value="{{ old('no_surat_kertas') }}" class="form-control form-control-sm"></div>
+                    <div class="w-100"></div>
+                @endif
                 @if ($jenis === 'sakit')
                     <div class="col-md-3"><label class="form-label small mb-0">Istirahat mulai</label><input type="date" name="tgl_mulai" value="{{ old('tgl_mulai', $k->tgl_kunjungan->toDateString()) }}" class="form-control form-control-sm" required></div>
                     <div class="col-md-2"><label class="form-label small mb-0">Lama (hari)</label><input type="number" name="lama_hari" min="1" max="30" value="{{ old('lama_hari', 1) }}" class="form-control form-control-sm" required></div>
@@ -30,7 +36,7 @@
                     <div class="col-12 small text-muted">Anamnesa, pemeriksaan, diagnosa dan terapi yang sudah diberikan otomatis diambil dari pemeriksaan kunjungan ini.</div>
                 @endif
                 <div class="col-12"><label class="form-label small mb-0">Catatan (opsional)</label><textarea name="catatan" rows="2" class="form-control form-control-sm">{{ old('catatan') }}</textarea></div>
-                <div class="col-12"><button class="btn btn-primary">Simpan & Cetak</button></div>
+                <div class="col-12"><button class="btn btn-primary">{{ $salinan ? 'Simpan Salinan' : 'Simpan & Cetak' }}</button></div>
             </form>
         </div>
     </div>

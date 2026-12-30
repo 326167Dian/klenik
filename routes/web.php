@@ -39,6 +39,9 @@ use App\Http\Controllers\InventoryPemeriksaanController;
 use App\Http\Controllers\InventoryKlinisController;
 use App\Http\Controllers\InventoryFarmasiController;
 use App\Http\Controllers\InventoryKasirKlinikController;
+use App\Http\Controllers\InventoryKasirSalinController;
+use App\Http\Controllers\InventoryKerjaApotekerController;
+use App\Http\Controllers\InventorySalinRekamMedisController;
 use App\Http\Controllers\InventoryLapKlinikController;
 use App\Http\Controllers\InventoryJasaMedisController;
 use App\Http\Controllers\InventoryRekamMedisController;
@@ -469,7 +472,6 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
     Route::prefix('distribusi')->middleware('inventory.module:distribusi')->name('distribusi.')->group(function () {
         Route::get('/', [InventoryDistribusiController::class, 'index'])->name('index');
         Route::get('/create', [InventoryDistribusiController::class, 'create'])->name('create');
-        Route::get('/barang-search', [InventoryDistribusiController::class, 'barangSearch'])->name('barang-search');
         Route::post('/', [InventoryDistribusiController::class, 'store'])->name('store');
         Route::get('/{distribusi}', [InventoryDistribusiController::class, 'show'])->name('show');
         Route::get('/{distribusi}/cetak', [InventoryDistribusiController::class, 'cetak'])->name('cetak');
@@ -581,6 +583,13 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
     Route::prefix('pemeriksaan')->middleware('inventory.module:pemeriksaan')->name('pemeriksaan.')->group(function () {
         Route::get('/', [InventoryPemeriksaanController::class, 'index'])->name('index');
         Route::get('/icd-search', [InventoryPemeriksaanController::class, 'icdSearch'])->name('icd-search');
+        // Mode penyalinan (Fitur::NAMA_PENYALINAN): perawat menyalin buku status, dokter menyetujui
+        Route::get('/salinan', [InventorySalinRekamMedisController::class, 'index'])->name('salinan');
+        Route::get('/salinan/persetujuan', [InventorySalinRekamMedisController::class, 'verifikasi'])->name('verifikasi');
+        Route::post('/salinan/persetujuan', [InventorySalinRekamMedisController::class, 'setujui'])->name('setujui');
+        Route::get('/{kunjungan}/salin', [InventorySalinRekamMedisController::class, 'form'])->name('salin');
+        Route::post('/{kunjungan}/salin', [InventorySalinRekamMedisController::class, 'simpan'])->name('salin-simpan');
+        Route::post('/{kunjungan}/salin/buka', [InventorySalinRekamMedisController::class, 'bukaKembali'])->name('salin-buka');
         Route::get('/{kunjungan}', [InventoryPemeriksaanController::class, 'show'])->name('show');
         Route::post('/{kunjungan}/ttv', [InventoryPemeriksaanController::class, 'simpanTtv'])->name('ttv');
         Route::post('/{kunjungan}', [InventoryPemeriksaanController::class, 'simpan'])->name('simpan');
@@ -603,6 +612,8 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
     // ===================== KLINIK - TAHAP 3: FARMASI =====================
     Route::prefix('farmasi')->middleware('inventory.module:farmasi')->name('farmasi.')->group(function () {
         Route::get('/', [InventoryFarmasiController::class, 'index'])->name('index');
+        Route::get('/kerja', [InventoryKerjaApotekerController::class, 'index'])->name('kerja');
+        Route::post('/kerja/pesan', [InventoryKerjaApotekerController::class, 'pesan'])->name('pesan');
         Route::get('/{resep}', [InventoryFarmasiController::class, 'show'])->name('show');
         Route::post('/{resep}/telaah', [InventoryFarmasiController::class, 'telaah'])->name('telaah');
         Route::post('/{resep}/siapkan', [InventoryFarmasiController::class, 'siapkan'])->name('siapkan');
@@ -618,6 +629,11 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
         Route::post('/piutang/lunas', [InventoryKasirKlinikController::class, 'klaimLunas'])->name('klaim-lunas');
         Route::get('/kuitansi/{tagihan}', [InventoryKasirKlinikController::class, 'kuitansi'])->name('kuitansi');
         Route::post('/tagihan/{tagihan}/batal', [InventoryKasirKlinikController::class, 'batal'])->name('batal');
+        // Mode penyalinan (Fitur::NAMA_PENYALINAN): kasir menyalin buku status & resep kertas
+        Route::get('/{kunjungan}/salin', [InventoryKasirSalinController::class, 'form'])->name('salin');
+        Route::post('/{kunjungan}/salin', [InventoryKasirSalinController::class, 'simpan'])->name('salin-simpan');
+        Route::get('/{kunjungan}/obat-search', [InventoryPemeriksaanController::class, 'obatSearch'])->name('obat-search');
+        Route::post('/{kunjungan}/serahkan', [InventoryKasirSalinController::class, 'serahkan'])->name('serahkan');
         Route::get('/{kunjungan}', [InventoryKasirKlinikController::class, 'show'])->name('show');
         Route::post('/{kunjungan}/bayar', [InventoryKasirKlinikController::class, 'bayar'])->name('bayar');
     });
@@ -627,6 +643,7 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
         Route::get('/kunjungan', [InventoryLapKlinikController::class, 'kunjungan'])->name('kunjungan');
         Route::get('/penyakit', [InventoryLapKlinikController::class, 'penyakit'])->name('penyakit');
         Route::get('/pendapatan', [InventoryLapKlinikController::class, 'pendapatan'])->name('pendapatan');
+        Route::get('/selisih-tarif', [InventoryLapKlinikController::class, 'selisihTarif'])->name('selisih-tarif');
     });
 
     Route::prefix('jasa-medis')->middleware('inventory.module:jasamedis')->name('jasa-medis.')->group(function () {

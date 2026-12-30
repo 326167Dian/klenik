@@ -35,6 +35,30 @@ class Tindakan extends Model
         'jasa_bidan' => 'double', 'jasa_perawat' => 'double', 'aktif' => 'boolean',
     ];
 
+    /**
+     * Pecah tarif yang benar-benar dipakai menjadi kelima komponen (sudah dikali qty).
+     * Selisih terhadap tarif standar masuk ke jasa dokter. Bila tarif turun, jasa dokter berkurang lebih dulu,
+     * baru komponen lain secara proporsional. Tindakan di luar daftar ($m = null) seluruhnya jasa dokter.
+     *
+     * @return array<string, float>
+     */
+    public static function pecahTarif(?self $m, float $tarif, float $qty): array
+    {
+        $k = [];
+        foreach (array_keys(self::KOMPONEN) as $kolom) {
+            $k[$kolom] = (float) ($m?->{$kolom} ?? 0);
+        }
+
+        $k['jasa_medis'] += $tarif - array_sum($k);
+        if ($k['jasa_medis'] < 0) {
+            $k['jasa_medis'] = 0.0;
+            $lain = array_sum($k);
+            $k = array_map(fn ($n) => $lain > 0 ? $n * $tarif / $lain : 0.0, $k);
+        }
+
+        return array_map(fn ($n) => round($n * $qty, 2), $k);
+    }
+
     public function paketBhp()
     {
         return $this->belongsTo(PaketBhp::class, 'id_paket_bhp', 'id_paket_bhp');

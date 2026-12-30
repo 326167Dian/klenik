@@ -48,7 +48,13 @@ class Dokter extends Model
     /** Dokter yang praktik di poli pada hari tsb (berdasarkan jadwal), atau semua dokter poli bila tidak ada jadwal sama sekali. */
     public static function praktikHari(int $idPoli, int $hari)
     {
-        $adaJadwal = JadwalDokter::where('id_poli', $idPoli)->exists();
+        // Jadwal milik dokter yang sudah dinonaktifkan (mis. akun uji coba) sengaja tidak
+        // dihitung di sini -- kalau dihitung, satu jadwal "sampah" bisa memaksa poli itu
+        // masuk mode "wajib jadwal" dan membuat dokter aktif lain yang belum sempat diisi
+        // jadwalnya ikut hilang dari pendaftaran setiap hari.
+        $adaJadwal = JadwalDokter::where('id_poli', $idPoli)
+            ->whereHas('dokter', fn ($d) => $d->aktif())
+            ->exists();
 
         return static::aktif()
             ->when($adaJadwal,

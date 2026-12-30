@@ -24,8 +24,9 @@
 <body onload="window.print()">
     @include('inventory.klinik.rekammedis._kop')
     @if ($s->status === 'batal')<div class="batal">DIBATALKAN — {{ $s->alasan_batal }}</div>@endif
+    @if ($s->id_admin_salin)<div style="text-align:center;border:1px solid #000;margin:0 auto 10px;padding:2px 10px;width:max-content;font-weight:bold;">SALINAN ARSIP</div>@endif
     <h3>{{ strtoupper($s->namaJenis()) }}</h3>
-    <div class="no">No. {{ $s->no_surat }}</div>
+    <div class="no">No. {{ $s->no_surat }}{{ $s->no_surat_kertas ? ' (surat asli no. ' . $s->no_surat_kertas . ')' : '' }}</div>
 
     @if ($s->jenis === 'rujukan')
         <p>Kepada Yth.<br>Dokter {{ $s->poli_tujuan ? 'Poli ' . $s->poli_tujuan : '' }}<br><b>{{ $s->tujuan }}</b><br>di tempat</p>
@@ -76,9 +77,10 @@
 
     <table style="width:100%;margin-top:16px;">
         <tr><td width="55%"></td><td style="text-align:center;">{{ $tgl($s->tgl_surat) }}<br>Dokter Pemeriksa,</td></tr>
-        <tr><td></td><td style="height:70px;"></td></tr>
+        <tr><td></td><td style="height:70px;text-align:center;vertical-align:middle;">@if ($s->id_admin_salin)<i>(tanda tangan ada di surat asli)</i>@endif</td></tr>
         <tr><td></td><td style="text-align:center;"><b><u>{{ $s->dokter->nm_dokter }}</u></b><br>SIP {{ $s->dokter->no_sip ?? '-' }}</td></tr>
     </table>
+    @if ($s->id_admin_salin)<p style="font-size:11px;">Salinan untuk arsip rekam medis, disalin dari surat kertas oleh {{ $s->penyalin->nama_lengkap ?? '-' }} pada {{ $s->created_at->format('d-m-Y H:i') }}. Tidak menggantikan surat asli.</p>@endif
     <div class="no-print"><button onclick="window.print()">Cetak</button></div>
 </body>
 </html>

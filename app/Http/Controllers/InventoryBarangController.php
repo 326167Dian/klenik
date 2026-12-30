@@ -63,8 +63,7 @@ class InventoryBarangController extends Controller
 
         $query = Product::query()->select([
             'id_barang', 'kd_barang', 'nm_barang', 'stok_barang', 'sat_barang',
-            'jenisobat', 'hrgsat_barang', 'hrgjual_barang', 'hrgjual_barang1',
-            'hrgjual_barang2', 'zataktif', 'indikasi', 'updated_by',
+            'jenisobat', 'zataktif', 'indikasi', 'updated_by',
         ]);
 
         if ($request->boolean('belum_lengkap')) {
@@ -87,22 +86,27 @@ class InventoryBarangController extends Controller
 
                 return $stok . ' ' . e($row->sat_barang);
             })
-            ->editColumn('hrgjual_barang', function ($row) {
-                $margin = $row->hrgsat_barang > 0 ? ($row->hrgjual_barang - $row->hrgsat_barang) / $row->hrgsat_barang : 0;
-                $color = '#00bfff';
-                if ($margin <= 0.2) {
-                    $color = '#ff003f';
-                } elseif ($margin <= 0.25) {
-                    $color = '#f39c12';
-                } elseif ($margin <= 0.3) {
-                    $color = '#00ff3f';
+            ->addColumn('rincian_stok', function ($row) {
+                $stokLokasi = DB::table('stok_lokasi')
+                    ->join('lokasi', 'lokasi.id_lokasi', '=', 'stok_lokasi.id_lokasi')
+                    ->where('stok_lokasi.kd_barang', $row->kd_barang)
+                    ->groupBy('lokasi.kd_lokasi')
+                    ->havingRaw('SUM(stok_lokasi.qty) > 0')
+                    ->orderBy('lokasi.kd_lokasi')
+                    ->selectRaw('lokasi.kd_lokasi, SUM(stok_lokasi.qty) AS qty')
+                    ->get();
+
+                if ($stokLokasi->isEmpty()) {
+                    return '<span class="text-muted">-</span>';
                 }
 
-                return "<table class='mb-0' style='background-color:{$color}; color:#fff;'>
-                    <tr><td><b>(R)</b></td><td>" . number_format($row->hrgjual_barang, 0, ',', '.') . '</td></tr>
-                    <tr><td><b>(Re)</b></td><td>' . number_format($row->hrgjual_barang1, 0, ',', '.') . '</td></tr>
-                    <tr><td><b>(Mp)</b></td><td>' . number_format($row->hrgjual_barang2, 0, ',', '.') . '</td></tr>
-                </table>';
+                $satuan = e($row->sat_barang);
+
+                return $stokLokasi->map(function ($r) use ($satuan) {
+                    $qty = rtrim(rtrim(number_format((float) $r->qty, 2, ',', '.'), '0'), ',');
+
+                    return e($r->kd_lokasi) . ' (' . $qty . ' ' . $satuan . ')';
+                })->implode('<br>');
             })
             ->editColumn('zataktif', function ($row) {
                 // Kolom ini historis berisi HTML (dulu diedit lewat CKEditor), jadi
@@ -144,7 +148,7 @@ class InventoryBarangController extends Controller
                     </div>
                 </div>';
             })
-            ->rawColumns(['nm_barang', 'jenisobat', 'hrgjual_barang', 'zataktif', 'indikasi', 'aksi'])
+            ->rawColumns(['nm_barang', 'jenisobat', 'rincian_stok', 'zataktif', 'indikasi', 'aksi'])
             ->make(true);
     }
 

@@ -38,7 +38,8 @@
                             <tr><td>Dikirim oleh</td><td>: {{ $d->pengirim->nama_lengkap ?? '-' }} ({{ $d->tgl_kirim->format('d-m-Y H:i') }})</td></tr>
                         @endif
                         @if ($d->tgl_terima)
-                            <tr><td>Diterima oleh</td><td>: {{ $d->penerima->nama_lengkap ?? '-' }} ({{ $d->tgl_terima->format('d-m-Y H:i') }})</td></tr>
+                            <tr><td>Diterima oleh</td><td>: <b>{{ $d->nm_penerima ?: '-' }}</b> ({{ $d->tgl_terima->format('d-m-Y H:i') }})</td></tr>
+                            <tr><td>Dikonfirmasi oleh</td><td>: {{ $d->penerima->nama_lengkap ?? '-' }}</td></tr>
                         @endif
                         @if ($d->status === 'ditolak')
                             <tr><td>Ditolak oleh</td><td>: {{ $d->penolak->nama_lengkap ?? '-' }} ({{ $d->tgl_tolak?->format('d-m-Y H:i') }})</td></tr>
@@ -98,14 +99,65 @@
                                     </td>
                                     <td>{{ $det->satuan }}</td>
                                     <td>
-                                        @forelse ($det->batch as $b)
-                                            <div class="small text-nowrap">
-                                                {{ $b->no_batch }} / {{ $b->exp_date ? $b->exp_date->format('d-m-Y') : '-' }}
-                                                : <b>{{ $fmt($b->qty) }}</b>
+                                        @if ($bisaProses)
+                                            @php $batchList = $batchAsal[$det->kd_barang] ?? collect(); @endphp
+                                            <input type="hidden" name="batch_pilihan[{{ $det->id_distribusi_detail }}]"
+                                                id="batch-input-{{ $det->id_distribusi_detail }}" value="{{ old('batch_pilihan.' . $det->id_distribusi_detail, '') }}">
+                                            <div class="small mb-1" id="batch-label-{{ $det->id_distribusi_detail }}">Otomatis (FEFO)</div>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                data-bs-toggle="modal" data-bs-target="#modal-batch-{{ $det->id_distribusi_detail }}">
+                                                Pilih Batch
+                                            </button>
+
+                                            <div class="modal fade" id="modal-batch-{{ $det->id_distribusi_detail }}" tabindex="-1">
+                                                <div class="modal-dialog">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h5 class="modal-title">Pilih Batch — {{ $det->nm_barang }}</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                        </div>
+                                                        <div class="modal-body">
+                                                            <div class="form-check mb-2">
+                                                                <input class="form-check-input" type="radio"
+                                                                    name="radio_batch_{{ $det->id_distribusi_detail }}"
+                                                                    id="batch-auto-{{ $det->id_distribusi_detail }}" value="" checked>
+                                                                <label class="form-check-label" for="batch-auto-{{ $det->id_distribusi_detail }}">
+                                                                    <b>Otomatis</b> — ED paling dekat yang dikirim (FEFO)
+                                                                </label>
+                                                            </div>
+                                                            @forelse ($batchList as $b)
+                                                                <div class="form-check mb-2">
+                                                                    <input class="form-check-input" type="radio"
+                                                                        name="radio_batch_{{ $det->id_distribusi_detail }}"
+                                                                        id="batch-{{ $det->id_distribusi_detail }}-{{ $loop->index }}"
+                                                                        value="{{ $b->no_batch }}">
+                                                                    <label class="form-check-label" for="batch-{{ $det->id_distribusi_detail }}-{{ $loop->index }}">
+                                                                        {{ $b->no_batch }} — ED {{ $b->exp_date ? \Illuminate\Support\Carbon::parse($b->exp_date)->format('d-m-Y') : '-' }}
+                                                                        <span class="text-muted">(stok {{ $fmt($b->qty) }})</span>
+                                                                    </label>
+                                                                </div>
+                                                            @empty
+                                                                <p class="text-muted small mb-0">Tidak ada rincian batch untuk barang ini di lokasi asal.</p>
+                                                            @endforelse
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                                                            <button type="button" class="btn btn-primary btn-terapkan-batch"
+                                                                data-idx="{{ $det->id_distribusi_detail }}" data-bs-dismiss="modal">Terapkan</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
-                                        @empty
-                                            <span class="text-muted small">-</span>
-                                        @endforelse
+                                        @else
+                                            @forelse ($det->batch as $b)
+                                                <div class="small text-nowrap">
+                                                    {{ $b->no_batch }} / {{ $b->exp_date ? $b->exp_date->format('d-m-Y') : '-' }}
+                                                    : <b>{{ $fmt($b->qty) }}</b>
+                                                </div>
+                                            @empty
+                                                <span class="text-muted small">-</span>
+                                            @endforelse
+                                        @endif
                                     </td>
                                     <td>{{ $det->keterangan }}</td>
                                 </tr>
@@ -116,7 +168,8 @@
                 @if ($bisaProses)
                     <small class="text-muted d-block mb-2">
                         Qty kirim otomatis diisi sebesar permintaan atau stok yang tersedia (mana yang lebih kecil).
-                        Isi 0 untuk barang yang tidak dikirim. Batch dipilih otomatis berdasarkan ED terdekat (FEFO).
+                        Isi 0 untuk barang yang tidak dikirim. Batch dipilih otomatis berdasarkan ED terdekat (FEFO)
+                        kecuali dipilih manual lewat tombol "Pilih Batch".
                     </small>
                 @endif
             </form>
@@ -141,8 +194,16 @@
 
                 @if ($d->status === 'dikirim')
                     <form action="{{ route('inventory.distribusi.terima', $d->id_distribusi) }}" method="POST"
+                        class="d-flex flex-wrap align-items-end gap-2"
                         onsubmit="return confirm('Konfirmasi barang sudah diterima di {{ $d->tujuan->nm_lokasi }}?')">
                         @csrf
+                        <div>
+                            <label class="small mb-1">Nama penerima di {{ $d->tujuan->nm_lokasi }}</label>
+                            <input type="text" name="nm_penerima" required maxlength="100"
+                                class="form-control form-control-sm @error('nm_penerima') is-invalid @enderror"
+                                value="{{ old('nm_penerima') }}" placeholder="Nama yang menerima barang" style="min-width: 220px">
+                            @error('nm_penerima') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                        </div>
                         <button type="submit" class="btn btn-primary">
                             <i class="feather icon-check"></i> Konfirmasi Diterima
                         </button>
@@ -168,3 +229,25 @@
         </div>
     </div>
 @endsection
+
+@if ($bisaProses)
+    @push('scripts')
+    <script>
+        document.querySelectorAll('.btn-terapkan-batch').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const idx = btn.dataset.idx;
+                const checked = document.querySelector(`input[name="radio_batch_${idx}"]:checked`);
+                const label = document.getElementById(`batch-label-${idx}`);
+                const input = document.getElementById(`batch-input-${idx}`);
+                if (! checked || checked.value === '') {
+                    input.value = '';
+                    label.textContent = 'Otomatis (FEFO)';
+                } else {
+                    input.value = checked.value;
+                    label.innerHTML = checked.closest('.form-check').querySelector('label').innerHTML;
+                }
+            });
+        });
+    </script>
+    @endpush
+@endif

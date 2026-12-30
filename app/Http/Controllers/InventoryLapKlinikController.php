@@ -167,6 +167,39 @@ class InventoryLapKlinikController extends Controller
         ));
     }
 
+    /** Mode penyalinan: tindakan yang tarifnya berbeda dari daftar, atau tidak ada di daftar tarif. */
+    public function selisihTarif(Request $request)
+    {
+        [$awal, $akhir] = $this->periode($request);
+        $idDokter = $request->query('dokter');
+
+        $data = DB::table('pemeriksaan_tindakan as pt')
+            ->join('pemeriksaan as pm', 'pm.id_pemeriksaan', '=', 'pt.id_pemeriksaan')
+            ->join('kunjungan as k', 'k.id_kunjungan', '=', 'pm.id_kunjungan')
+            ->join('pasien as ps', 'ps.id_pasien', '=', 'k.id_pasien')
+            ->leftJoin('dokter as d', 'd.id_dokter', '=', 'pm.id_dokter')
+            ->leftJoin('admin as a', 'a.id_admin', '=', 'pt.id_admin_input')
+            ->leftJoin('tagihan as t', fn ($j) => $j->on('t.id_kunjungan', '=', 'k.id_kunjungan')->where('t.status', 'lunas'))
+            ->whereNotNull('pt.id_admin_input')
+            ->whereBetween('k.tgl_kunjungan', [$awal, $akhir])
+            ->when($idDokter, fn ($q) => $q->where('pm.id_dokter', $idDokter))
+            ->where(fn ($q) => $q->whereNull('pt.tarif_standar')->orWhereRaw('ABS(pt.tarif - pt.tarif_standar) > 0.001'))
+            ->orderByDesc('pt.waktu_input')
+            ->get(['pt.*', 'k.id_kunjungan', 'k.no_kunjungan', 'ps.nm_pasien', 'ps.no_rm', 'd.nm_dokter', 'a.nama_lengkap', 't.no_tagihan'])
+            ->each(fn ($r) => $r->selisih = $r->tarif_standar === null ? null : round(($r->tarif - $r->tarif_standar) * $r->qty, 2));
+
+        $rekap = fn (string $kolom) => $data->groupBy(fn ($r) => $r->{$kolom} ?? '-')->map(fn ($g) => (object) [
+            'jml' => $g->count(),
+            'naik' => $g->where('selisih', '>', 0)->sum('selisih'),
+            'turun' => $g->where('selisih', '<', 0)->sum('selisih'),
+            'luar' => $g->whereNull('selisih')->sum('subtotal'),
+        ]);
+
+        return view('inventory.klinik.laporan.selisih-tarif', $this->umum($request, $awal, $akhir) + [
+            'data' => $data, 'idDokter' => $idDokter, 'perDokter' => $rekap('nm_dokter'), 'perKasir' => $rekap('nama_lengkap'),
+        ]);
+    }
+
     // ---------------------------------------------------------------
 
     /** @return array{0: string, 1: string} */

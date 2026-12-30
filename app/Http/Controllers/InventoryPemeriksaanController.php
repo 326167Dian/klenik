@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\Resep;
 use App\Models\Tindakan;
 use App\Services\HargaPenjaminService;
+use App\Support\Alergi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ class InventoryPemeriksaanController extends Controller
 
     public function index()
     {
-        return redirect()->route('inventory.antrean.index');
+        return redirect()->route(Auth::guard('admin')->user()->bolehMenyalinRm() ? 'inventory.pemeriksaan.salinan' : 'inventory.antrean.index');
     }
 
     public function show(Kunjungan $kunjungan)
@@ -163,6 +164,9 @@ class InventoryPemeriksaanController extends Controller
 
         $pem = Pemeriksaan::firstOrCreate(['id_kunjungan' => $kunjungan->id_kunjungan], ['id_pasien' => $kunjungan->id_pasien]);
         $pem->load('resep');
+        if ($pem->tindakan()->whereNotNull('id_admin_input')->exists() || $pem->resep?->id_admin_input) {
+            return back()->with('error', 'Tindakan/resep kunjungan ini sudah disalin kasir dari buku status, jadi tidak bisa ditimpa dari halaman ini.');
+        }
         if ($this->resepTerkunci($pem)) {
             return back()->with('error', 'Resep sudah diproses farmasi, pemeriksaan tidak bisa diubah lagi.');
         }
@@ -191,6 +195,8 @@ class InventoryPemeriksaanController extends Controller
                 'rujuk_ke' => $v['status_pulang'] === 'rujuk' ? ($v['rujuk_ke'] ?? null) : null,
                 'selesai' => $selesai,
                 'waktu_selesai' => $selesai ? now() : null,
+                // diisi dokter sendiri -> bukan (lagi) salinan perawat
+                'id_admin_salin' => null, 'waktu_salin' => null, 'id_admin_verif' => null, 'waktu_verif' => null,
             ]);
 
             // Diagnosa (ganti semua)
@@ -307,7 +313,7 @@ class InventoryPemeriksaanController extends Controller
         $kunjungan->load(['poli', 'pasien']);
         $idDepo = (int) ($kunjungan->poli->id_lokasi_depo ?? 0);
         $penjamin = Penjamin::find($kunjungan->id_penjamin) ?? Penjamin::where('kd_penjamin', 'UMUM')->first();
-        $alergi = $this->tokenAlergi($kunjungan->pasien->alergi);
+        $alergi = Alergi::token($kunjungan->pasien->alergi);
 
         $rows = Product::query()
             ->leftJoin(DB::raw('(SELECT kd_barang, SUM(qty) AS saldo FROM stok_lokasi WHERE id_lokasi = ' . $idDepo . ' GROUP BY kd_barang) s'),
@@ -328,7 +334,7 @@ class InventoryPemeriksaanController extends Controller
             'jenisobat' => $b->jenisobat,
             'saldo' => (float) $b->saldo,
             'harga' => $penjamin ? $this->harga->harga($b, $penjamin)['harga'] : (float) $b->hrgjual_barang,
-            'alergi' => $this->cocokAlergi($alergi, $b->nm_barang . ' ' . $this->teksBersih($b->zataktif)),
+            'alergi' => Alergi::cocok($alergi, $b->nm_barang . ' ' . $this->teksBersih($b->zataktif)),
         ]));
     }
 
@@ -375,30 +381,5 @@ class InventoryPemeriksaanController extends Controller
         $t = html_entity_decode(strip_tags((string) $html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         return trim(preg_replace('/\s+/u', ' ', str_replace("\u{00A0}", ' ', $t)));
-    }
-
-    /** "Amoksisilin, sulfa; seafood" -> ['amoksisilin', 'sulfa', 'seafood'] */
-    private function tokenAlergi(?string $alergi): array
-    {
-        if (! $alergi) {
-            return [];
-        }
-
-        return collect(preg_split('/[,;\/]|\bdan\b/i', mb_strtolower($alergi)))
-            ->map(fn ($t) => trim($t))
-            ->filter(fn ($t) => mb_strlen($t) >= 3 && ! in_array($t, ['obat', 'tidak ada', 'tidak', '-'], true))
-            ->values()->all();
-    }
-
-    private function cocokAlergi(array $token, string $teks): ?string
-    {
-        $teks = mb_strtolower($teks);
-        foreach ($token as $t) {
-            if (str_contains($teks, $t)) {
-                return $t;
-            }
-        }
-
-        return null;
     }
 }

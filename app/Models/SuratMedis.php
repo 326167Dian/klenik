@@ -19,6 +19,7 @@ class SuratMedis extends Model
     protected $fillable = [
         'no_surat', 'jenis', 'id_kunjungan', 'id_pasien', 'id_dokter', 'tgl_surat', 'tgl_mulai', 'lama_hari', 'tgl_selesai',
         'tampil_diagnosa', 'keperluan', 'tujuan', 'poli_tujuan', 'alasan_rujuk', 'catatan', 'status', 'alasan_batal', 'id_admin',
+        'id_admin_salin', 'no_surat_kertas',
     ];
 
     protected $casts = [
@@ -38,6 +39,12 @@ class SuratMedis extends Model
     public function dokter()
     {
         return $this->belongsTo(Dokter::class, 'id_dokter', 'id_dokter');
+    }
+
+    /** Terisi bila surat ini salinan dari surat kertas dokter (mode penyalinan). */
+    public function penyalin()
+    {
+        return $this->belongsTo(Admin::class, 'id_admin_salin', 'id_admin');
     }
 
     public function namaJenis(): string

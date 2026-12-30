@@ -23,6 +23,7 @@ class Resep extends Model
         'no_resep', 'id_kunjungan', 'id_pemeriksaan', 'id_pasien', 'id_dokter', 'id_lokasi_depo', 'id_penjamin',
         'tgl_resep', 'status', 'catatan_dokter', 'hasil_telaah', 'telaah', 'catatan_telaah', 'id_admin_telaah', 'waktu_telaah',
         'id_admin_siap', 'waktu_siap', 'id_admin_serah', 'waktu_serah', 'nm_penerima', 'hubungan_penerima', 'pio', 'alasan_batal', 'total',
+        'id_admin_input', 'id_admin_catat_serah',
     ];
 
     /** Checklist telaah resep (Permenkes 73/2016 & 26/2020): administratif, farmasetik, klinis. */
@@ -80,6 +81,28 @@ class Resep extends Model
     public function penyerah()
     {
         return $this->belongsTo(Admin::class, 'id_admin_serah', 'id_admin');
+    }
+
+    /** Petugas yang menyalin resep kertas (mode penyalinan). */
+    public function penyalin()
+    {
+        return $this->belongsTo(Admin::class, 'id_admin_input', 'id_admin');
+    }
+
+    public function pencatatSerah()
+    {
+        return $this->belongsTo(Admin::class, 'id_admin_catat_serah', 'id_admin');
+    }
+
+    /** Resep salinan yang obatnya sudah disiapkan/diserahkan tetapi belum ditelaah apoteker. */
+    public function scopeBelumDitelaah($q)
+    {
+        return $q->whereNotNull('id_admin_input')->whereNull('id_admin_telaah')->whereIn('status', ['disiapkan', 'diserahkan']);
+    }
+
+    public function perluTelaahSusulan(): bool
+    {
+        return $this->id_admin_input && ! $this->id_admin_telaah && in_array($this->status, ['disiapkan', 'diserahkan'], true);
     }
 
     /** Menit dari resep dikirim dokter sampai diserahkan. */

@@ -16,4 +16,9 @@ class JadwalDokter extends Model
     {
         return $this->belongsTo(Poli::class, 'id_poli', 'id_poli');
     }
+
+    public function dokter()
+    {
+        return $this->belongsTo(Dokter::class, 'id_dokter', 'id_dokter');
+    }
 }

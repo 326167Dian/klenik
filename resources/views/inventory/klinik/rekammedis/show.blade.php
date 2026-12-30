@@ -6,7 +6,8 @@
     @php
         $fmt = fn ($n) => rtrim(rtrim(number_format((float) $n, 2, ',', '.'), '0'), ',');
         $pulang = ['pulang' => 'Pulang', 'kontrol' => 'Kontrol', 'rujuk' => 'Rujuk', 'rawat_inap' => 'Rawat inap'];
-        $bisaSurat = $admin->isDokter();
+        $menyalin = ! $admin->isDokter() && $admin->bolehMenyalinRm();
+        $bisaSurat = $admin->isDokter() || $menyalin;
     @endphp
     <div class="mb-3 d-flex gap-2"><a href="{{ route('inventory.rekam-medis.index') }}" class="btn btn-sm btn-secondary">&laquo; Cari pasien</a></div>
 
@@ -47,9 +48,9 @@
                         @if ($m)
                             <div class="d-flex gap-1">
                                 <a href="{{ route('inventory.rekam-medis.resume', $k->id_kunjungan) }}" target="_blank" class="btn btn-sm btn-outline-secondary">Resume</a>
-                                @if ($bisaSurat)
+                                @if ($bisaSurat && ($admin->isDokter() || $m->id_dokter))
                                     <div class="dropdown">
-                                        <button class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">Buat surat</button>
+                                        <button class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">{{ $menyalin ? 'Salin surat' : 'Buat surat' }}</button>
                                         <ul class="dropdown-menu dropdown-menu-end">
                                             @foreach (\App\Models\SuratMedis::JENIS as $j => [$label])
                                                 <li><a class="dropdown-item" href="{{ route('inventory.rekam-medis.surat.form', ['kunjungan' => $k->id_kunjungan, 'jenis' => $j]) }}">{{ $label }}</a></li>
@@ -98,6 +99,10 @@
                                 {{ $m->status_pulang === 'rujuk' && $m->rujuk_ke ? ' ke ' . $m->rujuk_ke : '' }}
                                 @unless ($m->selesai) · <span class="text-warning">pemeriksaan belum diselesaikan</span>@endunless
                             </div>
+                            @if ($m->penyalin)
+                                <div class="text-muted">Disalin dari buku status oleh {{ $m->penyalin->nama_lengkap }}, {{ $m->waktu_salin->format('d-m-Y H:i') }}
+                                    · @if ($m->pemverifikasi) disetujui {{ $m->pemverifikasi->nama_lengkap }}, {{ $m->waktu_verif->format('d-m-Y H:i') }} @else <span class="text-warning">belum disetujui dokter</span> @endif</div>
+                            @endif
                         @endif
                     </div>
                 </div>
@@ -139,11 +144,12 @@
                         <div class="d-flex justify-content-between align-items-center border-bottom py-1 @if ($s->status === 'batal') text-muted text-decoration-line-through @endif">
                             <div><b>{{ $s->no_surat }}</b> · {{ $s->namaJenis() }}<br>{{ $s->tgl_surat->format('d-m-Y') }} · {{ $s->dokter->nm_dokter ?? '-' }}
                                 @if ($s->jenis === 'sakit') · {{ $s->lama_hari }} hari @elseif ($s->jenis === 'rujukan') · {{ $s->tujuan }} @endif
+                                @if ($s->id_admin_salin)<br><span class="text-muted">salinan surat kertas{{ $s->no_surat_kertas ? ' no. ' . $s->no_surat_kertas : '' }}, oleh {{ $s->penyalin->nama_lengkap ?? '-' }}</span>@endif
                             </div>
                             <div class="text-nowrap">
                                 @if ($s->status === 'aktif')
                                     <a href="{{ route('inventory.rekam-medis.surat.cetak', $s->id_surat) }}" target="_blank" class="btn btn-sm btn-outline-primary py-0">Cetak</a>
-                                    @if ($admin->isPemilik() || $admin->isDokter())
+                                    @if ($admin->isPemilik() || $admin->isDokter() || ($s->id_admin_salin && $s->id_admin_salin === $admin->id_admin))
                                         <form method="POST" action="{{ route('inventory.rekam-medis.surat.batal', $s->id_surat) }}" class="d-inline" onsubmit="const a = prompt('Alasan membatalkan {{ $s->no_surat }}?'); if (!a) return false; this.alasan_batal.value = a; return true;">
                                             @csrf<input type="hidden" name="alasan_batal"><button class="btn btn-sm btn-outline-danger py-0">Batal</button>
                                         </form>

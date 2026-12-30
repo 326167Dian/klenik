@@ -269,6 +269,12 @@ class Admin extends Authenticatable
         return $this->akses_level === 'perawat';
     }
 
+    /** Mode penyalinan: perawat (atau dokter sendiri) boleh menyalin buku status & surat kertas ke rekam medis. */
+    public function bolehMenyalinRm(): bool
+    {
+        return ($this->isPerawat() || $this->isDokter()) && Fitur::isPenyalinanAktif();
+    }
+
     public function isBlocked(): bool
     {
         return strtoupper((string) $this->blokir) === 'Y';

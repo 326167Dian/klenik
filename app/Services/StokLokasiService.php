@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Batch;
 use App\Models\Lokasi;
 use App\Models\StokLokasi;
 use Illuminate\Support\Facades\Auth;
@@ -62,6 +63,15 @@ class StokLokasiService
      * Kurangi stok dari satu lokasi. Bila $noBatch kosong dipakai FEFO
      * (expired paling dekat keluar duluan, baris tanpa ED paling akhir).
      *
+     * Bila $noBatch diisi (dipilih manual oleh apoteker dari ledger `batch` legacy),
+     * baris stok_lokasi yang cocok persis diutamakan; tapi banyak stok lama belum
+     * granular per-batch di stok_lokasi (cuma numpuk di baris '-' -- lihat catatan di
+     * InventoryDistribusiController::show()), jadi kalau baris persis itu tidak ada/tidak
+     * cukup, sisanya tetap diambil dari baris lain (FEFO) dan DICATAT seolah dari batch
+     * yang dipilih apoteker (no_batch + ED asli dicari dari ledger `batch` bila perlu) --
+     * supaya surat jalan & riwayat tetap benar sesuai fisik barang yang apoteker lihat,
+     * meski pembukuan stok_lokasi-nya sendiri belum sepenuhnya di-split per batch.
+     *
      * @return array<int, array{no_batch:string, exp_date:?string, qty:float}> rincian batch yang terambil
      * @throws RuntimeException bila stok tidak cukup dan $bolehMinus = false
      */
@@ -72,12 +82,15 @@ class StokLokasiService
         }
 
         return DB::transaction(function () use ($idLokasi, $kdBarang, $qty, $noBatch, $bolehMinus, $ctx) {
+            $noBatchDiminta = ($noBatch !== null && $noBatch !== '') ? $this->normalBatch($noBatch) : null;
+
             $query = StokLokasi::where('id_lokasi', $idLokasi)
                 ->where('kd_barang', $kdBarang)
                 ->where('qty', '>', 0);
 
-            if ($noBatch !== null && $noBatch !== '') {
-                $query->where('no_batch', $this->normalBatch($noBatch));
+            if ($noBatchDiminta !== null) {
+                $query->orderByRaw('no_batch <> ?', [$noBatchDiminta])
+                    ->orderByRaw('exp_date IS NULL')->orderBy('exp_date')->orderBy('id_stok_lokasi');
             } else {
                 $query->orderByRaw('exp_date IS NULL')->orderBy('exp_date')->orderBy('id_stok_lokasi');
             }
@@ -96,6 +109,23 @@ class StokLokasiService
                 ));
             }
 
+            // ED asli batch yang dipilih apoteker: dari baris stok_lokasi kalau sudah
+            // pernah granular, kalau belum dicari dari ledger `batch` legacy.
+            $expDiminta = null;
+            if ($noBatchDiminta !== null) {
+                $expDiminta = optional($rows->firstWhere('no_batch', $noBatchDiminta))->exp_date;
+                if (! $expDiminta) {
+                    $expDiminta = optional(
+                        Batch::where('kd_barang', $kdBarang)
+                            ->where('no_batch', $noBatchDiminta)
+                            ->whereNotNull('exp_date')
+                            ->orderByDesc('exp_date')
+                            ->first()
+                    )->exp_date;
+                }
+                $expDiminta = $expDiminta ? \Illuminate\Support\Carbon::parse($expDiminta)->format('Y-m-d') : null;
+            }
+
             $ctx += ['jenis' => 'penyesuaian'];
             $sisa = $qty;
             $rincian = [];
@@ -108,9 +138,12 @@ class StokLokasiService
                 $row->qty = round($row->qty - $ambil, 4);
                 $row->save();
                 $sisa = round($sisa - $ambil, 4);
-                $exp = optional($row->exp_date)->format('Y-m-d');
-                $rincian[] = ['no_batch' => $row->no_batch, 'exp_date' => $exp, 'qty' => $ambil];
-                $this->catat($idLokasi, $kdBarang, $row->no_batch, $exp, 0, $ambil, $ctx);
+
+                $noBatchDicatat = $noBatchDiminta ?? $row->no_batch;
+                $exp = $noBatchDiminta !== null ? $expDiminta : optional($row->exp_date)->format('Y-m-d');
+
+                $rincian[] = ['no_batch' => $noBatchDicatat, 'exp_date' => $exp, 'qty' => $ambil];
+                $this->catat($idLokasi, $kdBarang, $noBatchDicatat, $exp, 0, $ambil, $ctx);
             }
 
             // Stok minus (hanya bila diizinkan) dicatat di baris tanpa batch.
@@ -130,14 +163,15 @@ class StokLokasiService
     }
 
     /**
-     * Pindahkan stok antar lokasi dengan batch yang sama (FEFO di lokasi asal).
+     * Pindahkan stok antar lokasi. Bila $noBatch kosong dipakai FEFO (ED paling dekat
+     * di lokasi asal); bila diisi, diambil khusus dari batch tsb (dipilih manual apoteker).
      *
      * @return array<int, array{no_batch:string, exp_date:?string, qty:float}>
      */
-    public function pindah(int $asal, int $tujuan, string $kdBarang, float $qty, string $ref, string $keterangan = ''): array
+    public function pindah(int $asal, int $tujuan, string $kdBarang, float $qty, string $ref, string $keterangan = '', ?string $noBatch = null): array
     {
-        return DB::transaction(function () use ($asal, $tujuan, $kdBarang, $qty, $ref, $keterangan) {
-            $rincian = $this->kurang($asal, $kdBarang, $qty, null, false, [
+        return DB::transaction(function () use ($asal, $tujuan, $kdBarang, $qty, $ref, $keterangan, $noBatch) {
+            $rincian = $this->kurang($asal, $kdBarang, $qty, $noBatch, false, [
                 'jenis' => 'distribusi_keluar', 'ref' => $ref, 'keterangan' => $keterangan,
             ]);
 
