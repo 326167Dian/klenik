@@ -20,7 +20,7 @@ class Distribusi extends Model
 
     protected $fillable = [
         'no_distribusi', 'tgl_distribusi', 'id_lokasi_asal', 'id_lokasi_tujuan', 'status', 'catatan',
-        'id_admin_buat', 'id_admin_kirim', 'tgl_kirim', 'id_admin_terima', 'tgl_terima',
+        'id_admin_buat', 'id_admin_kirim', 'tgl_kirim', 'id_admin_terima', 'tgl_terima', 'nm_penerima',
         'id_admin_tolak', 'tgl_tolak', 'alasan_tolak',
     ];
 

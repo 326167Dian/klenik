@@ -113,7 +113,7 @@
                         </select>
                     </div>
                     <div class="col-md-3 mb-3">
-                        <label>No Kartu (BPJS / polis)</label>
+                        <label>No Kartu Penjamin (BPJS / polis)</label>
                         <input type="text" name="no_kartu" maxlength="50" class="form-control" value="{{ old('no_kartu', $pasien->no_kartu) }}">
                     </div>
                 </div>
@@ -244,14 +244,18 @@
         }
 
         // 3 kotak Umur diisi (tidak tahu tanggal lahir pastinya) -> hitung balik Tanggal Lahir.
+        // Bulan/Tanggal boleh kosong kalau pasien cuma ingat umurnya saja -- dianggap
+        // lahir 1 Januari (perkiraan) supaya umur tetap tersimpan & tampil, bukan kosong.
         function dariUmur() {
+            if (umurTahun.value.trim() === '') return;
             const tahun = parseInt(umurTahun.value, 10);
-            const bulan = parseInt(umurBulan.value, 10);
-            const tanggal = parseInt(umurTanggal.value, 10);
-            if (! Number.isInteger(tahun) || ! Number.isInteger(bulan) || ! Number.isInteger(tanggal)
-                || tahun < 0 || bulan < 1 || bulan > 12 || tanggal < 1 || tanggal > 31) {
-                return;
-            }
+            if (! Number.isInteger(tahun) || tahun < 0) return;
+
+            const bulanDiisi = umurBulan.value.trim() !== '';
+            const tanggalDiisi = umurTanggal.value.trim() !== '';
+            const bulan = bulanDiisi ? parseInt(umurBulan.value, 10) : 1;
+            const tanggal = tanggalDiisi ? parseInt(umurTanggal.value, 10) : 1;
+            if (bulan < 1 || bulan > 12 || tanggal < 1 || tanggal > 31) return;
 
             const now = new Date();
             const sudahUlangTahun = (now.getMonth() + 1 > bulan) || (now.getMonth() + 1 === bulan && now.getDate() >= tanggal);
@@ -265,7 +269,14 @@
 
             const pad = n => String(n).padStart(2, '0');
             tglLahir.value = lahir.getFullYear() + '-' + pad(lahir.getMonth() + 1) + '-' + pad(lahir.getDate());
-            tampilkanHasil(lahir);
+
+            if (umurHasil) {
+                if (bulanDiisi && tanggalDiisi) {
+                    tampilkanHasil(lahir);
+                } else {
+                    umurHasil.textContent = '≈ tahun lahir ' + lahir.getFullYear() + ' (perkiraan, bulan/tanggal lahir tidak diketahui)';
+                }
+            }
         }
 
         tglLahir.addEventListener('change', dariTanggalLahir);

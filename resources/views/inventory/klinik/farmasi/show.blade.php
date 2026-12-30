@@ -93,9 +93,9 @@
             </form>
 
             {{-- TELAAH --}}
-            @if ($r->status === 'dikirim')
+            @if ($r->status === 'dikirim' || $r->perluTelaahSusulan())
                 <div class="card">
-                    <div class="card-header py-2"><h3 class="card-title mb-0">Telaah Resep <small class="text-muted">(khusus apoteker)</small></h3></div>
+                    <div class="card-header py-2"><h3 class="card-title mb-0">Telaah Resep <small class="text-muted">(khusus apoteker{{ $r->status !== 'dikirim' ? ', susulan' : '' }})</small></h3></div>
                     @if ($apoteker)
                         <form action="{{ route('inventory.farmasi.telaah', $r->id_resep) }}" method="POST">
                             @csrf
@@ -193,10 +193,11 @@
             <div class="card">
                 <div class="card-header py-2"><h3 class="card-title mb-0">Jejak Pelayanan</h3></div>
                 <div class="card-body small">
-                    <div>📝 Dikirim dokter: <b>{{ $r->tgl_resep->format('H:i') }}</b></div>
+                    <div>📝 {{ $r->id_admin_input ? 'Disalin dari resep kertas' : 'Dikirim dokter' }}: <b>{{ $r->tgl_resep->format('H:i') }}</b>{{ $r->id_admin_input ? ' — ' . ($r->penyalin->nama_lengkap ?? '') : '' }}</div>
                     <div>🔍 Ditelaah: {!! $r->waktu_telaah ? '<b>' . $r->waktu_telaah->format('H:i') . '</b> — ' . e($r->penelaah->nama_lengkap ?? '') . ' (' . ($r->hasil_telaah === 'layak' ? 'layak' : 'perlu konfirmasi') . ')' : '-' !!}</div>
                     <div>📦 Disiapkan: {!! $r->waktu_siap ? '<b>' . $r->waktu_siap->format('H:i') . '</b> — ' . e($r->penyiap->nama_lengkap ?? '') : '-' !!}</div>
-                    <div>🤝 Diserahkan: {!! $r->waktu_serah ? '<b>' . $r->waktu_serah->format('H:i') . '</b> — ' . e($r->penyerah->nama_lengkap ?? '') . ' kepada ' . e($r->nm_penerima) . ' (' . e($r->hubungan_penerima) . ')' : '-' !!}</div>
+                    <div>🤝 Diserahkan: {!! $r->waktu_serah ? '<b>' . $r->waktu_serah->format('H:i') . '</b> — ' . e($r->penyerah->nama_lengkap ?? '') . ' kepada ' . e($r->nm_penerima) . ' (' . e($r->hubungan_penerima) . ')' : '-' !!}
+                        @if ($r->id_admin_catat_serah && $r->id_admin_catat_serah !== $r->id_admin_serah) <span class="text-muted">(dicatat {{ $r->pencatatSerah->nama_lengkap ?? '-' }})</span>@endif</div>
                     @if ($r->waktuTunggu() !== null)
                         <div class="mt-1">⏱ Waktu tunggu: <b>{{ $r->waktuTunggu() }} menit</b></div>
                     @endif

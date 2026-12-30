@@ -35,7 +35,7 @@
                             <th>Nama Barang</th>
                             <th style="text-align:center;">Rak Obat</th>
                             <th style="text-align:center;">Stok</th>
-                            <th style="text-align:right;">Harga Jual</th>
+                            <th style="text-align:left;">Rincian Stok</th>
                             <th>Zat Aktif</th>
                             <th>Komposisi dan Indikasi</th>
                             @if ($isPemilik)
@@ -123,7 +123,7 @@
                 { data: 'nm_barang', name: 'nm_barang' },
                 { data: 'jenisobat', name: 'jenisobat', className: 'text-center' },
                 { data: 'stok_barang', name: 'stok_barang', className: 'text-center' },
-                { data: 'hrgjual_barang', name: 'hrgjual_barang' },
+                { data: 'rincian_stok', name: 'rincian_stok', orderable: false, searchable: false },
                 { data: 'zataktif', name: 'zataktif' },
                 { data: 'indikasi', name: 'indikasi' },
                 @if ($isPemilik)

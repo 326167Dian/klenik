@@ -43,6 +43,22 @@
                         @if ($tagihan->kembalian > 0)<tr><td colspan="4" class="text-end">Uang diterima / kembalian</td><td class="text-end">{{ $rp($tagihan->bayar) }} / {{ $rp($tagihan->kembalian) }}</td></tr>@endif
                     </tfoot>
                 </table>
+                @if ($resepSerah)
+                    <form method="POST" action="{{ route('inventory.kasir-klinik.serahkan', $k->id_kunjungan) }}" class="row g-2 align-items-end border rounded p-2 mb-3">
+                        @csrf
+                        <div class="col-12"><b>Penyerahan obat {{ $resepSerah->no_resep }}</b></div>
+                        <div class="col-md-4"><label class="form-label small mb-0">Petugas yang menyerahkan obat</label>
+                            <select name="id_admin_serah" class="form-select form-select-sm" required>
+                                <option value="">-- pilih petugas --</option>
+                                @foreach ($staf as $s)<option value="{{ $s->id_admin }}" @selected(old('id_admin_serah') == $s->id_admin)>{{ $s->nama_lengkap }} ({{ $s->akses_level }})</option>@endforeach
+                            </select></div>
+                        <div class="col-md-3"><label class="form-label small mb-0">Nama penerima</label>
+                            <input name="nm_penerima" class="form-control form-control-sm" maxlength="100" required value="{{ old('nm_penerima', $k->pasien->nm_pasien) }}"></div>
+                        <div class="col-md-3"><label class="form-label small mb-0">Hubungan dengan pasien</label>
+                            <input name="hubungan_penerima" class="form-control form-control-sm" maxlength="50" required value="{{ old('hubungan_penerima', 'Pasien sendiri') }}"></div>
+                        <div class="col-md-2"><button class="btn btn-sm btn-success w-100">Obat Diserahkan</button></div>
+                    </form>
+                @endif
                 <div class="small text-muted">Kasir: {{ $tagihan->kasir->nama_lengkap ?? '-' }} · {{ $tagihan->tgl_bayar->format('d-m-Y H:i') }} · Shift {{ $tagihan->shift }}</div>
 
                 @if ($admin->isPemilik())
@@ -60,6 +76,9 @@
         @if ($rincian['penghalang'])
             <div class="alert alert-warning mt-3">{{ $rincian['penghalang'] }}</div>
         @endif
+        @if ($modeSalin && $k->status !== 'batal')
+            <div class="mt-3"><a href="{{ route('inventory.kasir-klinik.salin', $k->id_kunjungan) }}" class="btn btn-sm btn-success">Input / ubah tindakan &amp; resep</a></div>
+        @endif
         @if ($rincian['resep'] && $rincian['resep']->status === 'disiapkan')
             <div class="alert alert-info mt-3">Obat resep {{ $rincian['resep']->no_resep }} sudah disiapkan tetapi <b>belum diserahkan</b>. Pembayaran boleh diproses lebih dulu; kunjungan selesai setelah farmasi menyerahkan obat.</div>
         @endif
@@ -73,9 +92,11 @@
                         <thead><tr><th>Jenis</th><th>Uraian</th><th class="text-end">Qty</th><th class="text-end">Harga</th><th class="text-end">Subtotal</th><th></th></tr></thead>
                         <tbody id="baris">
                             @forelse ($rincian['tindakan'] as $i)
-                                <tr><td>Tindakan</td><td>{{ $i['uraian'] }}</td><td class="text-end">{{ $fmt($i['qty']) }}</td><td class="text-end">{{ $rp($i['harga']) }}</td><td class="text-end">{{ $rp($i['subtotal']) }}</td><td></td></tr>
+                                <tr><td>Tindakan</td><td>{{ $i['uraian'] }}
+                                    @if ($i['standar'] === null)<br><small class="text-warning">di luar daftar tarif</small>
+                                    @elseif (abs($i['standar'] - $i['harga']) > 0.001)<br><small class="text-warning">tarif standar {{ $rp($i['standar']) }}</small>@endif</td><td class="text-end">{{ $fmt($i['qty']) }}</td><td class="text-end">{{ $rp($i['harga']) }}</td><td class="text-end">{{ $rp($i['subtotal']) }}</td><td></td></tr>
                             @empty
-                                <tr><td>Tindakan</td><td colspan="5" class="text-muted">Tidak ada tindakan dicatat dokter.</td></tr>
+                                <tr><td>Tindakan</td><td colspan="5" class="text-muted">Tidak ada tindakan dicatat{{ $modeSalin ? '' : ' dokter' }}.</td></tr>
                             @endforelse
                             @foreach ($rincian['obat'] as $i)
                                 <tr><td>Obat</td><td>{{ $i['uraian'] }}</td><td class="text-end">{{ $fmt($i['qty']) }}</td><td class="text-end">{{ $rp($i['harga']) }}</td><td class="text-end">{{ $rp($i['subtotal']) }}</td><td></td></tr>

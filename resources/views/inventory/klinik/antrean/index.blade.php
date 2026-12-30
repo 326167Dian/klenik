@@ -3,6 +3,7 @@
 @section('header', 'Antrean Poli')
 
 @section('content')
+    @php $menyalin = \Illuminate\Support\Facades\Auth::guard('admin')->user()->bolehMenyalinRm() && ! \Illuminate\Support\Facades\Auth::guard('admin')->user()->isDokter(); @endphp
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h3 class="card-title mb-0">Antrean {{ \Carbon\Carbon::parse($tgl)->format('d-m-Y') }}</h3>
@@ -64,7 +65,9 @@
                                 <td class="small text-nowrap">{{ $k->waktu_daftar->format('H:i') }}</td>
                                 <td><span class="badge bg-{{ $k->statusWarna() }}">{{ $k->statusLabel() }}</span></td>
                                 <td class="text-nowrap">
-                                    @if ($bisaPeriksa && $k->status !== 'batal')
+                                    @if ($bisaPeriksa && $menyalin && $k->status !== 'batal')
+                                        <a href="{{ route('inventory.pemeriksaan.salin', $k->id_kunjungan) }}" class="btn btn-sm btn-success"><i class="feather icon-clipboard"></i> Salin Status</a>
+                                    @elseif ($bisaPeriksa && $k->status !== 'batal')
                                         <a href="{{ route('inventory.pemeriksaan.show', $k->id_kunjungan) }}"
                                             class="btn btn-sm {{ in_array($k->status, ['menunggu', 'dipanggil', 'diperiksa']) ? 'btn-success' : 'btn-outline-info' }}">
                                             <i class="feather icon-clipboard"></i> {{ in_array($k->status, ['menunggu', 'dipanggil', 'diperiksa']) ? 'Periksa' : 'Lihat' }}

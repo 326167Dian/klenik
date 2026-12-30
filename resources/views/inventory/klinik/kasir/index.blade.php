@@ -8,7 +8,33 @@
         <div class="alert alert-warning">Shift kasir hari ini belum dibuka. Pembayaran baru bisa diproses setelah shift dibuka di menu <b>Buka/Tutup Kasir</b>.</div>
     @endunless
 
-    <div class="card">
+    @if ($modeSalin)
+        <div class="card">
+            <div class="card-header"><h3 class="card-title mb-0">Belum Disalin <small class="text-muted">(buku status &amp; resep kertas, {{ \Carbon\Carbon::parse($tgl)->format('d-m-Y') }})</small></h3></div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead><tr><th>Antrean</th><th>Pasien</th><th>Poli / Dokter</th><th>Penjamin</th><th></th></tr></thead>
+                        <tbody>
+                            @forelse ($belumDisalin as $k)
+                                <tr>
+                                    <td><b>{{ $k->kodeAntrian() }}</b></td>
+                                    <td>{{ $k->pasien->nm_pasien }}<br><small class="text-muted">RM {{ $k->pasien->no_rm }}</small></td>
+                                    <td class="small">{{ $k->poli->nm_poli ?? '-' }}<br>{{ $k->dokter->nm_dokter ?? '-' }}</td>
+                                    <td>{{ $k->penjamin->nm_penjamin ?? 'UMUM' }}</td>
+                                    <td><a href="{{ route('inventory.kasir-klinik.salin', $k->id_kunjungan) }}" class="btn btn-sm btn-success">Input</a></td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="5" class="text-center text-muted">Semua pasien hari ini sudah disalin. Pasien baru didaftarkan dulu di menu Pendaftaran.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <div class="card{{ $modeSalin ? ' mt-3' : '' }}">
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h3 class="card-title mb-0">Menunggu Pembayaran</h3>
             <div class="d-flex gap-2">
@@ -36,6 +62,8 @@
                                 <td>
                                     @if ($k->status === 'kasir')
                                         <span class="badge bg-warning text-dark">Di Kasir</span>
+                                    @elseif (in_array($statusResep[$k->id_kunjungan] ?? '', ['dikirim', 'ditelaah'], true))
+                                        <span class="badge bg-danger">Resep menunggu apoteker</span>
                                     @else
                                         <span class="badge bg-info">Obat siap, belum diserahkan</span>
                                     @endif

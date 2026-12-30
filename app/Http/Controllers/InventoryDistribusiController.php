@@ -63,38 +63,14 @@ class InventoryDistribusiController extends Controller
             'lokasi' => $lokasi,
             'asalDefault' => optional(Lokasi::defaultMasuk())->id_lokasi,
             'tujuanDefault' => optional(Lokasi::defaultKeluar())->id_lokasi,
+            // Daftar barang yang masih ada stoknya (total, semua lokasi), untuk dicentang massal --
+            // saldo di lokasi asal yang sebenarnya tetap dicek/disesuaikan apoteker saat Proses Kirim (FEFO).
+            'barangTersedia' => Product::where('stok_barang', '>', 0)
+                ->orderBy('nm_barang')
+                ->get(['kd_barang', 'nm_barang', 'sat_barang', 'stok_barang']),
         ]);
     }
 
-    /** Cari barang + saldo di lokasi asal (AJAX). */
-    public function barangSearch(Request $request)
-    {
-        $q = trim((string) $request->query('q', ''));
-        $idAsal = (int) $request->query('asal');
-
-        if (mb_strlen($q) < 2) {
-            return response()->json([]);
-        }
-
-        $rows = Product::query()
-            ->leftJoin(DB::raw('(SELECT kd_barang, SUM(qty) AS saldo FROM stok_lokasi WHERE id_lokasi = ' . $idAsal . ' GROUP BY kd_barang) s'),
-                's.kd_barang', '=', DB::raw('CAST(barang.kd_barang AS CHAR)'))
-            ->where(function ($w) use ($q) {
-                $w->where('barang.nm_barang', 'like', "%{$q}%")
-                    ->orWhere('barang.kd_barang', 'like', "{$q}%");
-            })
-            ->orderByRaw('COALESCE(s.saldo, 0) <= 0')
-            ->orderBy('barang.nm_barang')
-            ->limit(20)
-            ->get([
-                DB::raw('CAST(barang.kd_barang AS CHAR) AS kd_barang'),
-                'barang.nm_barang',
-                'barang.sat_barang',
-                DB::raw('COALESCE(s.saldo, 0) AS saldo'),
-            ]);
-
-        return response()->json($rows);
-    }
 
     public function store(Request $request)
     {
@@ -177,6 +153,7 @@ class InventoryDistribusiController extends Controller
         $distribusi->load(['asal', 'tujuan', 'pembuat', 'pengirim', 'penerima', 'penolak', 'detail.batch']);
 
         $saldoAsal = [];
+        $batchAsal = collect();
         if ($distribusi->status === 'diajukan') {
             $kd = $distribusi->detail->pluck('kd_barang')->all();
             // Rapikan selisih dari modul pembelian/kasir dulu supaya saldo yang tampil akurat.
@@ -189,12 +166,40 @@ class InventoryDistribusiController extends Controller
                 ->pluck('saldo', 'kd_barang')
                 ->map(fn ($v) => (float) $v)
                 ->all();
+
+            // Rincian batch utk modal pilih batch manual (default tetap FEFO kalau tidak dipilih).
+            // Sumbernya ledger `batch` (global, legacy -- sama dipakai kasir/trkasir), BUKAN
+            // stok_lokasi: stok lama masuk lewat trbmasuk/trbmasukpbf yang tidak pernah menulis
+            // no_batch ke stok_lokasi (cuma ditambal `sinkronDefault()` jadi baris tanpa batch
+            // '-'), jadi stok_lokasi memang tidak granular per batch utk sebagian besar barang.
+            // Dipilih sisa (masuk - keluar) > 0 per (kd_barang, no_batch, exp_date), sama seperti
+            // InventoryLapbatchController. Lihat juga override no_batch/exp_date di
+            // StokLokasiService::kurang() yang mencatat pilihan ini di DistribusiBatch meski
+            // pengurangan fisik stok_lokasi-nya masih dari baris yang ada (biasanya '-').
+            $batchAsal = DB::table('batch')
+                ->whereIn('kd_barang', $kd)
+                ->whereRaw('MONTH(exp_date) != 0 AND DAY(exp_date) != 0')
+                ->selectRaw("
+                    kd_barang, no_batch, exp_date,
+                    SUM(CASE WHEN status = 'masuk' THEN qty ELSE 0 END)
+                        - SUM(CASE WHEN status = 'keluar' THEN qty ELSE 0 END) AS qty
+                ")
+                ->groupBy('kd_barang', 'no_batch', 'exp_date')
+                ->havingRaw("
+                    SUM(CASE WHEN status = 'masuk' THEN qty ELSE 0 END)
+                        - SUM(CASE WHEN status = 'keluar' THEN qty ELSE 0 END) > 0
+                ")
+                ->orderByRaw('exp_date IS NULL')
+                ->orderBy('exp_date')
+                ->get()
+                ->groupBy('kd_barang');
         }
 
         return view('inventory.distribusi.show', [
             'judul' => 'Inventory',
             'd' => $distribusi,
             'saldoAsal' => $saldoAsal,
+            'batchAsal' => $batchAsal,
             'admin' => Auth::guard('admin')->user(),
         ]);
     }
@@ -212,12 +217,14 @@ class InventoryDistribusiController extends Controller
         $validated = $request->validate([
             'qty_kirim' => 'required|array',
             'qty_kirim.*' => 'nullable|numeric|min:0',
+            'batch_pilihan' => 'nullable|array',
+            'batch_pilihan.*' => 'nullable|string|max:50',
         ]);
 
         $distribusi->load('detail');
 
         try {
-            $this->prosesKirim($distribusi, $validated['qty_kirim'], $admin);
+            $this->prosesKirim($distribusi, $validated['qty_kirim'], $admin, $validated['batch_pilihan'] ?? []);
         } catch (RuntimeException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
@@ -248,16 +255,21 @@ class InventoryDistribusiController extends Controller
     }
 
     /** Penerima mengonfirmasi barang sudah sampai (tidak mengubah stok). */
-    public function terima(Distribusi $distribusi)
+    public function terima(Request $request, Distribusi $distribusi)
     {
         if ($distribusi->status !== 'dikirim') {
             return back()->with('error', 'Hanya distribusi berstatus "Dikirim" yang bisa dikonfirmasi diterima.');
         }
 
+        $v = $request->validate(['nm_penerima' => ['required', 'string', 'max:100']], [
+            'nm_penerima.required' => 'Isi nama yang menerima barang.',
+        ]);
+
         $distribusi->update([
             'status' => 'diterima',
             'id_admin_terima' => Auth::guard('admin')->id(),
             'tgl_terima' => now(),
+            'nm_penerima' => $v['nm_penerima'],
         ]);
 
         return back()->with('success', "Distribusi {$distribusi->no_distribusi} dikonfirmasi diterima.");
@@ -295,11 +307,11 @@ class InventoryDistribusiController extends Controller
      * @param  array<int|string, mixed>  $qtyMap  id_distribusi_detail => qty kirim
      * @throws RuntimeException
      */
-    private function prosesKirim(Distribusi $distribusi, array $qtyMap, $admin): void
+    private function prosesKirim(Distribusi $distribusi, array $qtyMap, $admin, array $batchMap = []): void
     {
         $this->sinkronDiam($distribusi->detail->pluck('kd_barang')->all());
 
-        DB::transaction(function () use ($distribusi, $qtyMap, $admin) {
+        DB::transaction(function () use ($distribusi, $qtyMap, $admin, $batchMap) {
             // Kunci header supaya tidak diproses dua kali bersamaan.
             $fresh = Distribusi::whereKey($distribusi->id_distribusi)->lockForUpdate()->first();
             if ($fresh->status !== 'diajukan') {
@@ -322,7 +334,8 @@ class InventoryDistribusiController extends Controller
                     $det->kd_barang,
                     $qty,
                     $distribusi->no_distribusi,
-                    $det->nm_barang
+                    $det->nm_barang,
+                    $batchMap[$det->id_distribusi_detail] ?? null
                 );
 
                 foreach ($rincian as $r) {

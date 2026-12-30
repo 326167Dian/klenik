@@ -50,7 +50,7 @@
                                     </form>
                                 @elseif ($independen)
                                     <form action="{{ route('inventory.fitur.update', $row->id_fitur) }}" method="POST"
-                                        onsubmit="return confirm('Nonaktifkan fitur {{ $row->fitur }}? Tampilan awal domain akan dialihkan ke /inventory dan halaman e-commerce tidak bisa diakses.');">
+                                        onsubmit="return confirm('Nonaktifkan fitur {{ $row->fitur }}?{{ $row->fitur === \App\Models\Fitur::NAMA_ECOMMERCE ? ' Tampilan awal domain akan dialihkan ke /inventory dan halaman e-commerce tidak bisa diakses.' : '' }}');">
                                         @csrf
                                         @method('PUT')
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Nonaktifkan</button>
@@ -66,6 +66,11 @@
                 jika Aktif, tampilan awal domain adalah halaman toko online (<code>/home-page</code>).
                 Jika Tidak Aktif, tampilan awal domain adalah <code>/inventory</code> dan seluruh halaman
                 e-commerce (toko online, login pelanggan, keranjang, checkout, dll) tidak bisa diakses.
+            </p>
+            <p class="text-muted mb-0 mt-2">
+                <strong>{{ \App\Models\Fitur::NAMA_PENYALINAN }}</strong>: untuk klinik yang dokternya menulis di buku status dan
+                resep kertas. Jika Aktif, kasir menyalin tindakan (tarif bisa diubah) dan resep di menu Kasir Klinik, perawat
+                menyalin SOAP, diagnosa, dan surat di menu Pemeriksaan, dan apoteker menelaah resepnya menyusul. Jika Tidak Aktif, dokter mengisi sendiri di menu Pemeriksaan.
             </p>
         </div>
     </div>

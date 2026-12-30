@@ -22,6 +22,7 @@
                         <div class="position-relative mb-3">
                             <label>1. Cari Pasien</label>
                             <input type="text" id="cari-pasien" class="form-control" autocomplete="off"
+                                value="{{ $pasien->nm_pasien ?? '' }}"
                                 placeholder="Ketik nama / No RM / NIK / no BPJS / telepon (min. 2 karakter)">
                             <input type="hidden" name="id_pasien" id="id_pasien" value="{{ old('id_pasien', $pasien->id_pasien ?? '') }}">
                             <div id="hasil-pasien" class="list-group position-absolute w-100 shadow" style="z-index: 1050; max-height: 340px; overflow-y: auto;"></div>
@@ -64,12 +65,12 @@
                                 </select>
                             </div>
                             <div class="col-md-3 mb-3">
-                                <label>No Kartu</label>
+                                <label>No Kartu Penjamin (BPJS / polis)</label>
                                 <input type="text" name="no_kartu" id="no_kartu" maxlength="50" class="form-control" value="{{ old('no_kartu', $pasien->no_kartu ?? '') }}">
                             </div>
-                            <div class="col-md-5 mb-3">
+                            <div class="col-12 mb-3">
                                 <label>Keluhan Utama</label>
-                                <input type="text" name="keluhan" maxlength="255" class="form-control" value="{{ old('keluhan') }}" placeholder="mis. demam 3 hari">
+                                <textarea name="keluhan" maxlength="255" rows="3" class="form-control" placeholder="mis. demam 3 hari, batuk pilek sejak kemarin">{{ old('keluhan') }}</textarea>
                             </div>
                         </div>
                     </div>
@@ -120,7 +121,21 @@
             const dokter = document.getElementById('dokter');
             const oldDokter = @json(old('id_dokter'));
             let timer = null;
+            let items = [];
+            let aktif = -1;
             const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+            function kosongkanHasil() {
+                hasil.innerHTML = '';
+                items = [];
+                aktif = -1;
+            }
+
+            function sorot() {
+                const els = hasil.querySelectorAll('.list-group-item-action');
+                els.forEach((el, i) => el.classList.toggle('active', i === aktif));
+                if (aktif >= 0 && els[aktif]) els[aktif].scrollIntoView({ block: 'nearest' });
+            }
 
             function pilih(p) {
                 document.getElementById('id_pasien').value = p.id_pasien;
@@ -130,7 +145,7 @@
                     ${p.alergi ? `<br><span class="badge bg-danger">ALERGI: ${esc(p.alergi)}</span>` : ''}`;
                 if (p.id_penjamin) document.getElementById('penjamin').value = p.id_penjamin;
                 document.getElementById('no_kartu').value = p.no_kartu || '';
-                hasil.innerHTML = '';
+                kosongkanHasil();
                 input.value = '';
             }
 
@@ -155,24 +170,45 @@
             input.addEventListener('input', () => {
                 clearTimeout(timer);
                 const q = input.value.trim();
-                if (q.length < 2) { hasil.innerHTML = ''; return; }
+                if (q.length < 2) { kosongkanHasil(); return; }
                 timer = setTimeout(async () => {
                     const res = await fetch(`${urlCari}?q=${encodeURIComponent(q)}`, { headers: { 'Accept': 'application/json' } });
                     const data = await res.json();
+                    items = data;
+                    aktif = -1;
                     hasil.innerHTML = data.length ? '' : `<div class="list-group-item text-muted">Tidak ditemukan. <a href="{{ route('inventory.pasien.create', ['kembali' => 'pendaftaran']) }}">Daftarkan pasien baru</a></div>`;
-                    data.forEach(p => {
+                    data.forEach((p, i) => {
                         const a = document.createElement('a');
                         a.href = 'javascript:void(0)';
                         a.className = 'list-group-item list-group-item-action';
                         a.innerHTML = `<b>${esc(p.nm_pasien)}</b> <small class="text-muted">RM ${esc(p.no_rm)} · ${esc(p.jk)} · ${esc(p.umur)} · ${esc(p.tgl_lahir || '')}</small>
                             <br><small>${esc(p.alamat || '')}</small> ${p.alergi ? '<span class="badge bg-danger">alergi</span>' : ''}`;
+                        a.addEventListener('mouseenter', () => { aktif = i; sorot(); });
                         a.addEventListener('click', () => pilih(p));
                         hasil.appendChild(a);
                     });
                 }, 300);
             });
-            document.addEventListener('click', e => { if (!hasil.contains(e.target) && e.target !== input) hasil.innerHTML = ''; });
-            input.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+            document.addEventListener('click', e => { if (!hasil.contains(e.target) && e.target !== input) kosongkanHasil(); });
+            input.addEventListener('keydown', e => {
+                if (e.key === 'ArrowDown') {
+                    if (! items.length) return;
+                    e.preventDefault();
+                    aktif = (aktif + 1) % items.length;
+                    sorot();
+                } else if (e.key === 'ArrowUp') {
+                    if (! items.length) return;
+                    e.preventDefault();
+                    aktif = (aktif - 1 + items.length) % items.length;
+                    sorot();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (aktif >= 0 && items[aktif]) pilih(items[aktif]);
+                    else if (items.length === 1) pilih(items[0]);
+                } else if (e.key === 'Escape') {
+                    kosongkanHasil();
+                }
+            });
             poli.addEventListener('change', muatDokter);
             tgl.addEventListener('change', muatDokter);
             document.getElementById('form-daftar').addEventListener('submit', e => {

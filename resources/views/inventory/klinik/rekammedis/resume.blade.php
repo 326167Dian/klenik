@@ -53,6 +53,7 @@
         <tr><td></td><td style="height:60px;"></td></tr>
         <tr><td></td><td><b><u>{{ $pem->dokter->nm_dokter ?? $k->dokter->nm_dokter ?? '................' }}</u></b><br>SIP {{ $pem->dokter->no_sip ?? $k->dokter->no_sip ?? '-' }}</td></tr>
     </table>
+    @if ($pem->penyalin)<p style="font-size:10px;margin-top:14px;">Disalin dari buku status oleh {{ $pem->penyalin->nama_lengkap }}, {{ $pem->waktu_salin->format('d-m-Y H:i') }}; {{ $pem->pemverifikasi ? 'disetujui ' . $pem->pemverifikasi->nama_lengkap . ', ' . $pem->waktu_verif->format('d-m-Y H:i') : 'belum disetujui dokter pemeriksa' }}.</p>@endif
     <p style="font-size:10px;margin-top:14px;">Dokumen ini bersifat RAHASIA dan hanya untuk kepentingan medis pasien.</p>
     <div class="no-print"><button onclick="window.print()">Cetak</button></div>
 </body>

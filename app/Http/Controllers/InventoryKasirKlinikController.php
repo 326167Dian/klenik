@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Admin;
 use App\Models\CaraBayar;
+use App\Models\Fitur;
 use App\Models\JurnalKas;
 use App\Models\Kunjungan;
 use App\Models\Penjamin;
@@ -31,14 +33,15 @@ class InventoryKasirKlinikController extends Controller
     public function index(Request $request)
     {
         $tgl = $request->query('tgl', now()->toDateString());
+        $modeSalin = Fitur::isPenyalinanAktif();
 
         $menunggu = Kunjungan::with(['pasien', 'poli', 'dokter', 'penjamin'])
             ->where('tgl_kunjungan', '<=', $tgl)
-            ->where(function ($q) {
+            ->where(function ($q) use ($modeSalin) {
                 $q->where('status', 'kasir')
                     ->orWhere(fn ($f) => $f->where('status', 'farmasi')
                         ->whereExists(fn ($r) => $r->from('resep')->whereColumn('resep.id_kunjungan', 'kunjungan.id_kunjungan')
-                            ->whereIn('resep.status', ['disiapkan', 'diserahkan'])));
+                            ->whereIn('resep.status', $modeSalin ? ['dikirim', 'ditelaah', 'disiapkan', 'diserahkan'] : ['disiapkan', 'diserahkan'])));
             })
             ->whereNotExists(fn ($t) => $t->from('tagihan')->whereColumn('tagihan.id_kunjungan', 'kunjungan.id_kunjungan')->where('tagihan.status', 'lunas'))
             ->orderBy('tgl_kunjungan')->orderBy('waktu_selesai_periksa')
@@ -51,6 +54,10 @@ class InventoryKasirKlinikController extends Controller
             'judul' => 'Inventory',
             'tgl' => $tgl,
             'menunggu' => $menunggu,
+            'statusResep' => Resep::whereIn('id_kunjungan', $menunggu->pluck('id_kunjungan'))->pluck('status', 'id_kunjungan'),
+            'modeSalin' => $modeSalin,
+            'belumDisalin' => $modeSalin ? Kunjungan::with(['pasien', 'poli', 'dokter', 'penjamin'])->whereDate('tgl_kunjungan', $tgl)
+                ->whereIn('status', ['menunggu', 'dipanggil', 'diperiksa'])->orderBy('waktu_daftar')->get() : collect(),
             'lunas' => $lunas,
             'shiftBuka' => $this->shiftBuka() !== null,
         ]);
@@ -71,6 +78,9 @@ class InventoryKasirKlinikController extends Controller
             'shiftBuka' => $this->shiftBuka() !== null,
             'riwayatBatal' => Tagihan::where('id_kunjungan', $kunjungan->id_kunjungan)->where('status', 'batal')->get(),
             'admin' => Auth::guard('admin')->user(),
+            'modeSalin' => $modeSalin = Fitur::isPenyalinanAktif(),
+            'resepSerah' => $modeSalin && $tagihan ? Resep::where('id_kunjungan', $kunjungan->id_kunjungan)->where('status', 'disiapkan')->first() : null,
+            'staf' => $modeSalin ? Admin::bukanAkunMysifa()->where('blokir', 'N')->orderBy('nama_lengkap')->get() : collect(),
         ]);
     }
 
@@ -330,7 +340,8 @@ class InventoryKasirKlinikController extends Controller
         $pem = DB::table('pemeriksaan')->where('id_kunjungan', $kunjungan->id_kunjungan)->first();
         $tindakan = $pem ? DB::table('pemeriksaan_tindakan')->where('id_pemeriksaan', $pem->id_pemeriksaan)->get()
             ->map(fn ($t) => ['ref' => 'T' . $t->id_tindakan, 'uraian' => $t->nm_tindakan, 'qty' => (float) $t->qty,
-                'harga' => (float) $t->tarif, 'subtotal' => (float) $t->subtotal])->all() : [];
+                'harga' => (float) $t->tarif, 'subtotal' => (float) $t->subtotal,
+                'standar' => $t->id_admin_input ? $t->tarif_standar : (float) $t->tarif])->all() : [];
 
         $resep = Resep::with('detail', 'racikan')->where('id_kunjungan', $kunjungan->id_kunjungan)->whereNotIn('status', ['draft', 'batal'])->first();
         $obat = [];
@@ -349,7 +360,7 @@ class InventoryKasirKlinikController extends Controller
         if ($kunjungan->status === 'batal') {
             $penghalang = 'Kunjungan ini dibatalkan.';
         } elseif (in_array($kunjungan->status, ['menunggu', 'dipanggil', 'diperiksa'], true)) {
-            $penghalang = 'Pasien belum selesai diperiksa dokter.';
+            $penghalang = Fitur::isPenyalinanAktif() ? 'Tindakan dan resep belum disalin dari buku status.' : 'Pasien belum selesai diperiksa dokter.';
         } elseif ($resep && in_array($resep->status, ['dikirim', 'ditelaah'], true)) {
             $penghalang = "Resep {$resep->no_resep} belum disiapkan farmasi (status: {$resep->statusLabel()}).";
         }

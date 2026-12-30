@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * Klinik > Rekam Medis (module flag: rekammedis).
  *  - cari pasien, riwayat lengkap per pasien (TTV, SOAP, diagnosa, tindakan, resep, surat)
  *  - cetak resume medis per kunjungan
- *  - surat keterangan sakit / sehat / rujukan (hanya akun dokter)
+ *  - surat keterangan sakit / sehat / rujukan (akun dokter; pada mode penyalinan perawat menyalin surat kertas dokter)
  * Setiap buka/cetak dicatat ke log_akses_rm.
  */
 class InventoryRekamMedisController extends Controller
@@ -44,10 +44,10 @@ class InventoryRekamMedisController extends Controller
             ->where('id_pasien', $pasien->id_pasien)->where('status', '!=', 'batal')
             ->orderByDesc('tgl_kunjungan')->orderByDesc('id_kunjungan')->get();
 
-        $pem = Pemeriksaan::with(['diagnosa', 'tindakan', 'resep.detail', 'resep.racikan', 'dokter', 'petugasTtv'])
+        $pem = Pemeriksaan::with(['diagnosa', 'tindakan', 'resep.detail', 'resep.racikan', 'dokter', 'petugasTtv', 'penyalin', 'pemverifikasi'])
             ->whereIn('id_kunjungan', $kunjungan->pluck('id_kunjungan'))->get()->keyBy('id_kunjungan');
 
-        $surat = SuratMedis::with('dokter')->where('id_pasien', $pasien->id_pasien)->orderByDesc('id_surat')->get();
+        $surat = SuratMedis::with(['dokter', 'penyalin'])->where('id_pasien', $pasien->id_pasien)->orderByDesc('id_surat')->get();
 
         $sering = DB::table('pemeriksaan_diagnosa as pd')->join('pemeriksaan as pm', 'pm.id_pemeriksaan', '=', 'pd.id_pemeriksaan')
             ->where('pm.id_pasien', $pasien->id_pasien)
@@ -72,7 +72,7 @@ class InventoryRekamMedisController extends Controller
     public function resume(Kunjungan $kunjungan)
     {
         $kunjungan->load(['pasien', 'poli', 'dokter', 'penjamin']);
-        $pem = Pemeriksaan::with(['diagnosa', 'tindakan', 'resep.detail', 'resep.racikan', 'dokter'])
+        $pem = Pemeriksaan::with(['diagnosa', 'tindakan', 'resep.detail', 'resep.racikan', 'dokter', 'penyalin', 'pemverifikasi'])
             ->where('id_kunjungan', $kunjungan->id_kunjungan)->firstOrFail();
         $this->log($kunjungan->id_pasien, $kunjungan->id_kunjungan, 'cetak_resume');
 
@@ -85,7 +85,7 @@ class InventoryRekamMedisController extends Controller
 
     public function suratForm(Request $request, Kunjungan $kunjungan)
     {
-        $dokter = $this->dokterSaya();
+        $dokter = $this->dokterSurat($kunjungan);
         $jenis = $request->query('jenis', 'sakit');
         abort_unless(isset(SuratMedis::JENIS[$jenis]), 404);
         $kunjungan->load(['pasien', 'poli', 'dokter']);
@@ -93,12 +93,14 @@ class InventoryRekamMedisController extends Controller
 
         return view('inventory.klinik.rekammedis.surat-form', [
             'judul' => 'Inventory', 'k' => $kunjungan, 'pem' => $pem, 'jenis' => $jenis, 'dokter' => $dokter,
+            'salinan' => $this->menyalin(),
         ]);
     }
 
     public function suratStore(Request $request, Kunjungan $kunjungan)
     {
-        $dokter = $this->dokterSaya();
+        $dokter = $this->dokterSurat($kunjungan);
+        $salinan = $this->menyalin();
         abort_if($kunjungan->status === 'batal', 422, 'Kunjungan dibatalkan.');
         Pemeriksaan::where('id_kunjungan', $kunjungan->id_kunjungan)->firstOrFail();
 
@@ -112,7 +114,11 @@ class InventoryRekamMedisController extends Controller
             'poli_tujuan' => 'nullable|string|max:100',
             'alasan_rujuk' => 'required_if:jenis,rujukan|nullable|string|max:2000',
             'catatan' => 'nullable|string|max:2000',
+            'tgl_surat' => [$salinan ? 'required' : 'nullable', 'date', 'before_or_equal:today'],
+            'no_surat_kertas' => 'nullable|string|max:50',
         ], [
+            'tgl_surat.required' => 'Isi tanggal yang tertulis di surat kertas.',
+            'tgl_surat.before_or_equal' => 'Tanggal surat tidak boleh setelah hari ini.',
             'tgl_mulai.required_if' => 'Isi tanggal mulai istirahat.',
             'lama_hari.required_if' => 'Isi lama istirahat (hari).',
             'keperluan.required_if' => 'Isi keperluan surat sehat.',
@@ -120,16 +126,18 @@ class InventoryRekamMedisController extends Controller
             'alasan_rujuk.required_if' => 'Isi alasan rujukan.',
         ]);
 
-        $s = DB::transaction(function () use ($v, $kunjungan, $dokter) {
+        $s = DB::transaction(function () use ($v, $kunjungan, $dokter, $salinan) {
             $data = [
                 'no_surat' => SuratMedis::nomorBaru($v['jenis']),
                 'jenis' => $v['jenis'],
                 'id_kunjungan' => $kunjungan->id_kunjungan,
                 'id_pasien' => $kunjungan->id_pasien,
                 'id_dokter' => $dokter->id_dokter,
-                'tgl_surat' => now()->toDateString(),
+                'tgl_surat' => $salinan ? $v['tgl_surat'] : now()->toDateString(),
                 'catatan' => $v['catatan'] ?? null,
                 'id_admin' => Auth::guard('admin')->id(),
+                'id_admin_salin' => $salinan ? Auth::guard('admin')->id() : null,
+                'no_surat_kertas' => $salinan ? ($v['no_surat_kertas'] ?? null) : null,
             ];
             if ($v['jenis'] === 'sakit') {
                 $mulai = \Carbon\Carbon::parse($v['tgl_mulai']);
@@ -151,13 +159,13 @@ class InventoryRekamMedisController extends Controller
         $this->log($kunjungan->id_pasien, $kunjungan->id_kunjungan, 'surat');
 
         return redirect()->route('inventory.rekam-medis.show', $kunjungan->id_pasien)
-            ->with('success', "{$s->namaJenis()} {$s->no_surat} dibuat.")
-            ->with('cetak_surat', $s->id_surat);
+            ->with('success', "{$s->namaJenis()} {$s->no_surat} " . ($salinan ? 'disalin.' : 'dibuat.'))
+            ->with('cetak_surat', $salinan ? null : $s->id_surat); // pasien sudah memegang surat aslinya
     }
 
     public function suratCetak(SuratMedis $surat)
     {
-        $surat->load(['pasien', 'dokter', 'kunjungan.poli']);
+        $surat->load(['pasien', 'dokter', 'kunjungan.poli', 'penyalin']);
         $pem = Pemeriksaan::with(['diagnosa', 'resep.detail', 'resep.racikan'])->where('id_kunjungan', $surat->id_kunjungan)->first();
         $this->log($surat->id_pasien, $surat->id_kunjungan, 'cetak_surat');
 
@@ -168,8 +176,9 @@ class InventoryRekamMedisController extends Controller
     {
         $admin = Auth::guard('admin')->user();
         $dokter = $admin->isDokter() ? Dokter::where('id_admin', $admin->id_admin)->first() : null;
-        abort_unless($admin->isPemilik() || ($dokter && $dokter->id_dokter === $surat->id_dokter), 403,
-            'Hanya dokter pembuat surat atau pemilik yang dapat membatalkan.');
+        $penyalin = $surat->id_admin_salin && $surat->id_admin_salin === $admin->id_admin;
+        abort_unless($admin->isPemilik() || $penyalin || ($dokter && $dokter->id_dokter === $surat->id_dokter), 403,
+            'Hanya dokter pembuat surat, penyalinnya, atau pemilik yang dapat membatalkan.');
         $v = $request->validate(['alasan_batal' => 'required|string|max:255']);
         if ($surat->status === 'batal') {
             return back()->with('error', 'Surat sudah dibatalkan.');
@@ -180,6 +189,25 @@ class InventoryRekamMedisController extends Controller
     }
 
     // ===================== INTERNAL =====================
+
+    /** Mode penyalinan & bukan dokter: yang dibuat adalah salinan surat kertas, atas nama dokter pemeriksa. */
+    private function menyalin(): bool
+    {
+        $admin = Auth::guard('admin')->user();
+
+        return ! $admin->isDokter() && $admin->bolehMenyalinRm();
+    }
+
+    private function dokterSurat(Kunjungan $kunjungan): Dokter
+    {
+        if (! $this->menyalin()) {
+            return $this->dokterSaya();
+        }
+        $dokter = Pemeriksaan::where('id_kunjungan', $kunjungan->id_kunjungan)->first()?->dokter;
+        abort_unless($dokter, 422, 'Dokter pemeriksa belum dipilih. Isi dulu di Salin Buku Status.');
+
+        return $dokter;
+    }
 
     private function dokterSaya(): Dokter
     {
