@@ -90,8 +90,8 @@ class Pemeriksaan extends Model
             (bool) $this->id_admin_verif => ['Disetujui dokter', 'success'],
             $this->selesai && $this->id_admin_salin => ['Menunggu persetujuan dokter', 'info'],
             $this->selesai => ['Diisi dokter', 'success'],
-            (bool) $this->id_admin_salin => ['Draf', 'warning'],
-            default => ['Belum disalin', 'secondary'],
+            (bool) $this->id_admin_salin => ['Draf, belum selesai', 'warning text-dark'],
+            default => ['Belum disalin', 'warning text-dark'],
         };
     }
 

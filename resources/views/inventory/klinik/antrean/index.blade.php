@@ -73,6 +73,7 @@
                                             <i class="feather icon-clipboard"></i> {{ in_array($k->status, ['menunggu', 'dipanggil', 'diperiksa']) ? 'Periksa' : 'Lihat' }}
                                         </a>
                                     @endif
+                                    @if ($modeSalin) @include('inventory.klinik.antrean._selesai', ['k' => $k]) @endif
                                     @if (in_array($k->status, ['menunggu', 'dipanggil']))
                                         <form action="{{ route('inventory.antrean.panggil', $k->id_kunjungan) }}" method="POST" class="d-inline">
                                             @csrf
@@ -104,6 +105,9 @@
                     </tbody>
                 </table>
             </div>
+            @if ($modeSalin)
+                <small class="text-muted d-block">Setelah dokter selesai, tekan <b>Selesai &amp; Panggil Berikutnya</b>. Kasir langsung diberi tahu; menyalin buku status boleh belakangan.</small>
+            @endif
             <small class="text-muted">Tombol <b>Periksa</b> membuka layar pemeriksaan (TTV oleh perawat; SOAP, diagnosa &amp; resep oleh dokter).</small>
         </div>
     </div>

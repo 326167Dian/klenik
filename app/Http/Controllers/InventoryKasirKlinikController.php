@@ -9,6 +9,7 @@ use App\Models\JurnalKas;
 use App\Models\Kunjungan;
 use App\Models\Penjamin;
 use App\Models\Resep;
+use App\Models\Setheader;
 use App\Models\Tagihan;
 use App\Models\WaktuKerja;
 use Illuminate\Http\Request;
@@ -44,6 +45,7 @@ class InventoryKasirKlinikController extends Controller
                             ->whereIn('resep.status', $modeSalin ? ['dikirim', 'ditelaah', 'disiapkan', 'diserahkan'] : ['disiapkan', 'diserahkan'])));
             })
             ->whereNotExists(fn ($t) => $t->from('tagihan')->whereColumn('tagihan.id_kunjungan', 'kunjungan.id_kunjungan')->where('tagihan.status', 'lunas'))
+            ->when($modeSalin, fn ($q) => $q->whereNotIn('id_kunjungan', Kunjungan::belumDisalinKasir()->select('id_kunjungan')))
             ->orderBy('tgl_kunjungan')->orderBy('waktu_selesai_periksa')
             ->get();
 
@@ -56,11 +58,23 @@ class InventoryKasirKlinikController extends Controller
             'menunggu' => $menunggu,
             'statusResep' => Resep::whereIn('id_kunjungan', $menunggu->pluck('id_kunjungan'))->pluck('status', 'id_kunjungan'),
             'modeSalin' => $modeSalin,
-            'belumDisalin' => $modeSalin ? Kunjungan::with(['pasien', 'poli', 'dokter', 'penjamin'])->whereDate('tgl_kunjungan', $tgl)
-                ->whereIn('status', ['menunggu', 'dipanggil', 'diperiksa'])->orderBy('waktu_daftar')->get() : collect(),
+            'belumDisalin' => $modeSalin ? Kunjungan::with(['pasien', 'poli', 'dokter', 'penjamin'])
+                ->where(fn ($q) => $q->where(fn ($w) => $w->whereDate('tgl_kunjungan', $tgl)->whereIn('status', ['menunggu', 'dipanggil', 'diperiksa']))
+                    ->orWhere(fn ($w) => $w->where('tgl_kunjungan', '<=', $tgl)->belumDisalinKasir()))
+                ->orderByRaw("status = 'kasir' DESC")->orderBy('waktu_selesai_periksa')->orderBy('waktu_daftar')->get() : collect(),
             'lunas' => $lunas,
             'shiftBuka' => $this->shiftBuka() !== null,
         ]);
+    }
+
+    /** Dipantau halaman Kasir Klinik: pasien yang baru ditandai selesai diperiksa dan menunggu diinput. */
+    public function selesaiPeriksa()
+    {
+        abort_unless(Fitur::isPenyalinanAktif(), 404);
+
+        return response()->json(Kunjungan::with(['pasien', 'poli'])->belumDisalinKasir()->where('tgl_kunjungan', now()->toDateString())
+            ->orderBy('waktu_selesai_periksa')->get()->map(fn ($k) => ['id' => $k->id_kunjungan, 'waktu' => $k->waktu_selesai_periksa?->timestamp,
+                'kode' => $k->kodeAntrian(), 'nama' => $k->pasien->nm_pasien, 'url' => route('inventory.kasir-klinik.salin', $k->id_kunjungan)]));
     }
 
     public function show(Kunjungan $kunjungan)
@@ -218,11 +232,20 @@ class InventoryKasirKlinikController extends Controller
             ->with('cetak_kuitansi', $tagihan->id_tagihan);
     }
 
+    /** Kuitansi untuk pasien: global, tanpa rincian. */
     public function kuitansi(Tagihan $tagihan)
+    {
+        $tagihan->load(['detail', 'pasien', 'penjamin', 'kasir']);
+
+        return view('inventory.klinik.kasir.kuitansi', ['t' => $tagihan, 'header' => Setheader::first()]);
+    }
+
+    /** Rincian tindakan, obat, dan biaya lain (bila diminta). */
+    public function detailPembayaran(Tagihan $tagihan)
     {
         $tagihan->load(['detail', 'pasien', 'penjamin', 'carabayar', 'kasir', 'kunjungan.poli', 'kunjungan.dokter']);
 
-        return view('inventory.klinik.kasir.kuitansi', ['t' => $tagihan, 'header' => DB::table('setheader')->first()]);
+        return view('inventory.klinik.kasir.detail-pembayaran', ['t' => $tagihan, 'header' => Setheader::first()]);
     }
 
     /** KHUSUS PEMILIK: batalkan pembayaran (koreksi). */
@@ -359,7 +382,8 @@ class InventoryKasirKlinikController extends Controller
         $penghalang = null;
         if ($kunjungan->status === 'batal') {
             $penghalang = 'Kunjungan ini dibatalkan.';
-        } elseif (in_array($kunjungan->status, ['menunggu', 'dipanggil', 'diperiksa'], true)) {
+        } elseif (in_array($kunjungan->status, ['menunggu', 'dipanggil', 'diperiksa'], true)
+            || (Fitur::isPenyalinanAktif() && $kunjungan->menungguInputKasir())) {
             $penghalang = Fitur::isPenyalinanAktif() ? 'Tindakan dan resep belum disalin dari buku status.' : 'Pasien belum selesai diperiksa dokter.';
         } elseif ($resep && in_array($resep->status, ['dikirim', 'ditelaah'], true)) {
             $penghalang = "Resep {$resep->no_resep} belum disiapkan farmasi (status: {$resep->statusLabel()}).";

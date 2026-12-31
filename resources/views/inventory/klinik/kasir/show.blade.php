@@ -25,7 +25,10 @@
         <div class="card mt-3">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h3 class="card-title mb-0">{{ $tagihan->no_tagihan }} <span class="badge bg-success">Lunas</span></h3>
-                <a href="{{ route('inventory.kasir-klinik.kuitansi', $tagihan->id_tagihan) }}" target="_blank" class="btn btn-sm btn-primary">Cetak Kuitansi</a>
+                <div class="d-flex gap-2">
+                    <a href="{{ route('inventory.kasir-klinik.kuitansi', $tagihan->id_tagihan) }}" target="_blank" class="btn btn-sm btn-primary">Cetak Kuitansi</a>
+                    <a href="{{ route('inventory.kasir-klinik.detail-pembayaran', $tagihan->id_tagihan) }}" target="_blank" class="btn btn-sm btn-outline-primary">Detail Pembayaran</a>
+                </div>
             </div>
             <div class="card-body">
                 <table class="table table-sm table-bordered">

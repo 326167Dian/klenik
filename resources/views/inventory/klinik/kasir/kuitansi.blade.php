@@ -1,57 +1,63 @@
-@php $rp = fn ($n) => number_format((float) $n, 0, ',', '.'); $fmt = fn ($n) => rtrim(rtrim(number_format((float) $n, 2, ',', '.'), '0'), ','); @endphp
+{{-- Kuitansi global untuk pasien (tanpa rincian); rinciannya di detail-pembayaran.blade.php --}}
+@php $rp = fn ($n) => number_format((float) $n, 0, ',', '.'); @endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="utf-8">
     <title>Kuitansi {{ $t->no_tagihan }}</title>
     <style>
-        body { font-family: Arial, sans-serif; font-size: 12px; margin: 16px; max-width: 760px; }
-        h2, h3 { margin: 0; }
+        * { box-sizing: border-box; }
+        @page { margin: 10mm; }
+        body { font-family: Arial, sans-serif; font-size: 12pt; margin: 0; padding: 4mm; color: #000; }
+        .kuitansi { display: flex; width: 100%; max-width: 188mm; height: 76mm; border: 1mm solid #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .strip { width: 33mm; flex: none; border-right: 1mm solid #000; padding: 3mm 2mm; }
+        .strip > div { writing-mode: vertical-rl; transform: rotate(180deg); width: 100%; height: 100%; display: flex; align-items: center; gap: 3mm; }
+        .strip img { width: 18mm; height: 18mm; object-fit: contain; flex: none; transform: rotate(90deg); }
+        .strip .nm { font-weight: bold; font-size: 11pt; line-height: 1.15; }
+        .strip .almt { font-size: 7pt; line-height: 1.3; margin-right: 1mm; }
+        .isi { flex: 1; padding: 6mm 4mm 5mm 6mm; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+        td { padding: .6mm 0; vertical-align: top; }
+        td.l { width: 40mm; white-space: nowrap; }
+        td.t { width: 4mm; }
+        .abu { background: #dcdcdc; }
         table { width: 100%; border-collapse: collapse; }
-        .grid td, .grid th { border: 1px solid #000; padding: 3px 6px; }
-        .grid th { background: #eee; }
-        .right { text-align: right; }
-        .ttd td { text-align: center; padding-top: 6px; }
-        @media print { .no-print { display: none; } }
+        td.abu { padding-left: 1mm; }
+        .bawah { display: flex; justify-content: space-between; align-items: flex-end; }
+        .jumlah { font-size: 20pt; padding: 1mm 2mm; min-width: 62mm; }
+        .ttd { width: 62mm; text-align: center; }
+        .ttd .ruang { height: 17mm; }
+        .batal { color: #c00; font-weight: bold; }
+        @media print { .no-print { display: none; } body { padding: 0; } }
     </style>
 </head>
 <body onload="window.print()">
-    <div style="text-align: center; margin-bottom: 8px;">
-        <h2>{{ $header->satu ?? '' }}</h2>
-        <div>{{ $header->dua ?? '' }} {{ $header->tiga ?? '' }}</div>
-        <hr>
-        <h3>KUITANSI PEMBAYARAN</h3>
+    <div class="kuitansi">
+        <div class="strip"><div>
+            @if ($header?->logo_url)<img src="{{ $header->logo_url }}" alt="" onerror="this.remove()">@endif
+            <div>
+                <div class="nm">{{ $header->satu ?? '' }}</div>
+                <div class="almt">{{ $header->dua ?? '' }}<br>{{ $header->tiga ?? '' }}@if (preg_match('/\d{5}/', preg_replace('/\D/', '', $header->enam ?? '')))<br>{{ preg_match('/[a-z]/i', $header->enam) ? '' : 'Telp. ' }}{{ $header->enam }}@endif</div>
+            </div>
+        </div></div>
+        <div class="isi">
+            <table>
+                <tr><td class="l">No Transaksi</td><td class="t">:</td><td>{{ $t->no_tagihan }} @if ($t->status === 'batal')<span class="batal">(DIBATALKAN)</span>@endif</td></tr>
+                <tr><td class="l">Telah Terima dari</td><td class="t">:</td><td>{{ $t->pasien->nm_pasien ?? '-' }}</td></tr>
+                <tr><td class="l">Uang Sejumlah</td><td class="t">:</td><td class="abu">{{ \App\Support\Terbilang::buat($t->dibayar_pasien) }} Rupiah</td></tr>
+                <tr><td colspan="3" style="height: 2mm;"></td></tr>
+                <tr><td class="l">Untuk Pembayaran</td><td class="t">:</td><td>{{ $t->untukPembayaran() }}
+                    @if ($t->ditanggung > 0)<br><small>Total Rp {{ $rp($t->total) }}, ditanggung {{ $t->penjamin->nm_penjamin ?? 'penjamin' }} Rp {{ $rp($t->ditanggung) }}</small>@endif</td></tr>
+            </table>
+            <div class="bawah">
+                <div class="jumlah abu">Rp. {{ $rp($t->dibayar_pasien) }},-</div>
+                <div class="ttd">{{ trim($header->tigabelas ?? '') !== '' ? $header->tigabelas . ', ' : '' }}{{ $t->tgl_bayar->locale('id')->translatedFormat('j F Y') }}
+                    <div class="ruang"></div>{{ $t->kasir->nama_lengkap ?? '' }}</div>
+            </div>
+        </div>
     </div>
-    <table style="margin-bottom: 8px;">
-        <tr><td width="18%">No. Kuitansi</td><td>: <b>{{ $t->no_tagihan }}</b></td><td width="18%">Tanggal</td><td>: {{ $t->tgl_bayar->format('d-m-Y H:i') }}</td></tr>
-        <tr><td>Pasien</td><td>: {{ $t->pasien->nm_pasien }} (RM {{ $t->pasien->no_rm }})</td><td>Poli / Dokter</td><td>: {{ $t->kunjungan->poli->nm_poli ?? '-' }} / {{ $t->kunjungan->dokter->nm_dokter ?? '-' }}</td></tr>
-        <tr><td>Penjamin</td><td>: {{ $t->penjamin->nm_penjamin ?? 'UMUM' }}</td><td>No. Kunjungan</td><td>: {{ $t->kunjungan->no_kunjungan ?? '-' }}</td></tr>
-    </table>
-    <table class="grid">
-        <thead><tr><th width="5%">No</th><th>Uraian</th><th width="10%">Qty</th><th width="16%">Harga</th><th width="18%">Jumlah</th></tr></thead>
-        <tbody>
-            @foreach (['tindakan' => 'Jasa / Tindakan', 'lain' => 'Biaya Lain', 'obat' => 'Obat & BHP'] as $jenis => $judul)
-                @php $rows = $t->detail->where('jenis', $jenis); @endphp
-                @continue($rows->isEmpty())
-                <tr><td colspan="5"><b>{{ $judul }}</b></td></tr>
-                @foreach ($rows as $d)
-                    <tr><td class="right">{{ $loop->iteration }}</td><td>{{ $d->uraian }}</td><td class="right">{{ $fmt($d->qty) }}</td><td class="right">{{ $rp($d->harga) }}</td><td class="right">{{ $rp($d->subtotal) }}</td></tr>
-                @endforeach
-            @endforeach
-        </tbody>
-        <tfoot>
-            @if ($t->diskon > 0)<tr><td colspan="4" class="right">Diskon</td><td class="right">- {{ $rp($t->diskon) }}</td></tr>@endif
-            <tr><th colspan="4" class="right">TOTAL</th><th class="right">{{ $rp($t->total) }}</th></tr>
-            @if ($t->ditanggung > 0)<tr><td colspan="4" class="right">Ditanggung {{ $t->penjamin->nm_penjamin ?? 'penjamin' }} ({{ $fmt($t->ditanggung_persen) }}%)</td><td class="right">{{ $rp($t->ditanggung) }}</td></tr>@endif
-            <tr><th colspan="4" class="right">DIBAYAR PASIEN ({{ $t->carabayar->nm_carabayar ?? '-' }})</th><th class="right">{{ $rp($t->dibayar_pasien) }}</th></tr>
-            @if ($t->kembalian > 0)<tr><td colspan="4" class="right">Uang diterima / Kembalian</td><td class="right">{{ $rp($t->bayar) }} / {{ $rp($t->kembalian) }}</td></tr>@endif
-        </tfoot>
-    </table>
-    <table class="ttd" style="margin-top: 20px;">
-        <tr><td width="50%">Pasien / Keluarga</td><td>Kasir</td></tr>
-        <tr><td style="height: 50px;"></td><td></td></tr>
-        <tr><td>( {{ $t->pasien->nm_pasien }} )</td><td>( {{ $t->kasir->nama_lengkap ?? '................' }} )</td></tr>
-    </table>
-    <div class="no-print" style="margin-top: 12px;"><button onclick="window.print()">Cetak</button></div>
+    <div class="no-print" style="margin-top: 5mm;">
+        <button onclick="window.print()">Cetak</button>
+        <a href="{{ route('inventory.kasir-klinik.detail-pembayaran', $t->id_tagihan) }}" style="margin-left: 4mm;">Detail Pembayaran</a>
+    </div>
 </body>
 </html>

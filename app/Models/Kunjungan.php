@@ -60,6 +60,27 @@ class Kunjungan extends Model
         return $this->belongsTo(Admin::class, 'id_admin_daftar', 'id_admin');
     }
 
+    /**
+     * Mode penyalinan: sudah ditandai selesai diperiksa (status "kasir") tetapi tindakan & resepnya belum diinput kasir.
+     * Kunjungan yang diselesaikan dokter sendiri di aplikasi tidak termasuk.
+     */
+    public function scopeBelumDisalinKasir($q)
+    {
+        $ada = fn (string $tabel, \Closure $syarat) => fn ($s) => $syarat($s->from($tabel)->whereColumn("$tabel.id_kunjungan", 'kunjungan.id_kunjungan'));
+
+        return $q->where('kunjungan.status', 'kasir')
+            ->whereNotExists($ada('tagihan', fn ($s) => $s->where('tagihan.status', 'lunas')))
+            ->whereNotExists($ada('resep', fn ($s) => $s->whereNotIn('resep.status', ['draft', 'batal'])))
+            ->whereNotExists($ada('pemeriksaan', fn ($s) => $s->where(fn ($p) => $p
+                ->where(fn ($d) => $d->where('pemeriksaan.selesai', 1)->whereNull('pemeriksaan.id_admin_salin'))
+                ->orWhereExists(fn ($t) => $t->from('pemeriksaan_tindakan')->whereColumn('pemeriksaan_tindakan.id_pemeriksaan', 'pemeriksaan.id_pemeriksaan')))));
+    }
+
+    public function menungguInputKasir(): bool
+    {
+        return $this->status === 'kasir' && static::whereKey($this->id_kunjungan)->scopes('belumDisalinKasir')->exists();
+    }
+
     public function kodeAntrian(): string
     {
         return ($this->poli->kode_antrian ?? 'A') . '-' . str_pad((string) $this->no_antrian, 3, '0', STR_PAD_LEFT);

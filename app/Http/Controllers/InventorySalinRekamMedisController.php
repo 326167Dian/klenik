@@ -31,21 +31,22 @@ class InventorySalinRekamMedisController extends Controller
     public function index(Request $request)
     {
         $this->pastikanBoleh();
-        $status = $request->query('status', 'belum');
+        $status = $request->query('status') === 'selesai' ? 'selesai' : 'belum';
         $awal = $request->query('awal', now()->subDays(7)->toDateString());
         $akhir = $request->query('akhir', now()->toDateString());
 
-        $belum = fn ($q) => $q->where(fn ($w) => $w->whereNotExists(fn ($p) => $p->from('pemeriksaan')
-            ->whereColumn('pemeriksaan.id_kunjungan', 'kunjungan.id_kunjungan')->where('pemeriksaan.selesai', 1)));
+        // Draf termasuk "belum"; yang diisi dokter sendiri termasuk "selesai".
+        $selesai = fn ($p) => $p->from('pemeriksaan')->whereColumn('pemeriksaan.id_kunjungan', 'kunjungan.id_kunjungan')->where('pemeriksaan.selesai', 1);
+        $daftar = fn (string $s) => Kunjungan::where('status', '!=', 'batal')->whereBetween('tgl_kunjungan', [$awal, $akhir])
+            ->whereExists($selesai, 'and', $s === 'belum');
 
         return view('inventory.klinik.salinan.index', [
             'judul' => 'Inventory',
             'status' => $status,
             'awal' => $awal,
             'akhir' => $akhir,
-            'data' => $data = Kunjungan::with(['pasien', 'poli', 'dokter'])
-                ->where('status', '!=', 'batal')->whereBetween('tgl_kunjungan', [$awal, $akhir])
-                ->when($status === 'belum', $belum)
+            'jumlah' => ['belum' => $daftar('belum')->count(), 'selesai' => $daftar('selesai')->count()],
+            'data' => $data = $daftar($status)->with(['pasien', 'poli', 'dokter'])
                 ->orderBy('tgl_kunjungan', $status === 'belum' ? 'asc' : 'desc')->orderBy('no_antrian')->get(),
             'pem' => Pemeriksaan::with(['dokter', 'penyalin'])->whereIn('id_kunjungan', $data->pluck('id_kunjungan'))->get()->keyBy('id_kunjungan'),
             'jmlVerif' => ($d = $this->dokterSaya()) ? Pemeriksaan::menungguVerifikasi($d->id_dokter)->count() : null,
