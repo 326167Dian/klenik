@@ -575,6 +575,8 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
         Route::get('/layar', [InventoryPendaftaranController::class, 'display'])->name('display');
         Route::get('/layar/data', [InventoryPendaftaranController::class, 'displayData'])->name('display-data');
         Route::post('/{kunjungan}/panggil', [InventoryPendaftaranController::class, 'panggil'])->name('panggil');
+        Route::post('/{kunjungan}/selesai', [InventoryPendaftaranController::class, 'selesai'])->name('selesai');
+        Route::post('/{kunjungan}/batal-selesai', [InventoryPendaftaranController::class, 'batalSelesai'])->name('batal-selesai');
         Route::post('/{kunjungan}/lewati', [InventoryPendaftaranController::class, 'lewati'])->name('lewati');
         Route::post('/{kunjungan}/batal', [InventoryPendaftaranController::class, 'batal'])->name('batal');
     });
@@ -625,9 +627,11 @@ Route::prefix('inventory')->middleware(['auth:admin', 'admin.active', 'transisi.
 
     Route::prefix('kasir-klinik')->middleware('inventory.module:kasirklinik')->name('kasir-klinik.')->group(function () {
         Route::get('/', [InventoryKasirKlinikController::class, 'index'])->name('index');
+        Route::get('/selesai-periksa', [InventoryKasirKlinikController::class, 'selesaiPeriksa'])->name('selesai-periksa');
         Route::get('/piutang', [InventoryKasirKlinikController::class, 'piutang'])->name('piutang');
         Route::post('/piutang/lunas', [InventoryKasirKlinikController::class, 'klaimLunas'])->name('klaim-lunas');
         Route::get('/kuitansi/{tagihan}', [InventoryKasirKlinikController::class, 'kuitansi'])->name('kuitansi');
+        Route::get('/detail-pembayaran/{tagihan}', [InventoryKasirKlinikController::class, 'detailPembayaran'])->name('detail-pembayaran');
         Route::post('/tagihan/{tagihan}/batal', [InventoryKasirKlinikController::class, 'batal'])->name('batal');
         // Mode penyalinan (Fitur::NAMA_PENYALINAN): kasir menyalin buku status & resep kertas
         Route::get('/{kunjungan}/salin', [InventoryKasirSalinController::class, 'form'])->name('salin');

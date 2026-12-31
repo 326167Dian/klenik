@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Dokter;
+use App\Models\Fitur;
 use App\Models\Kunjungan;
 use App\Models\Pasien;
 use App\Models\Penjamin;
@@ -146,6 +147,7 @@ class InventoryPendaftaranController extends Controller
             'dokter' => Dokter::aktif()->orderBy('nm_dokter')->get(),
             'rekap' => $data->groupBy('status')->map->count(),
             'bisaPeriksa' => $admin->hasModuleAccess('pemeriksaan'),
+            'modeSalin' => Fitur::isPenyalinanAktif(),
         ]);
     }
 
@@ -157,6 +159,54 @@ class InventoryPendaftaranController extends Controller
         $kunjungan->update(['status' => 'dipanggil', 'waktu_panggil' => now()]);
 
         return back()->with('success', "Memanggil {$kunjungan->kodeAntrian()} - {$kunjungan->pasien->nm_pasien}.");
+    }
+
+    /**
+     * Mode penyalinan: pasien selesai diperiksa -> diarahkan ke kasir, tanpa menunggu penyalinan atau pembayaran.
+     * Dengan "berikutnya", pasien menunggu berikutnya di poli & dokter yang sama langsung dipanggil.
+     */
+    public function selesai(Request $request, Kunjungan $kunjungan)
+    {
+        abort_unless(Fitur::isPenyalinanAktif(), 404);
+
+        [$ok, $berikut] = DB::transaction(function () use ($request, $kunjungan) {
+            $k = Kunjungan::whereKey($kunjungan->id_kunjungan)->lockForUpdate()->firstOrFail();
+            if (! in_array($k->status, ['dipanggil', 'diperiksa'], true)) {
+                return [false, null];
+            }
+            $k->update(['status' => 'kasir', 'waktu_mulai_periksa' => $k->waktu_mulai_periksa ?? $k->waktu_panggil ?? now(), 'waktu_selesai_periksa' => now()]);
+            if (! $request->boolean('berikutnya')) {
+                return [true, null];
+            }
+
+            // Pasien yang pernah dipanggil lalu dilewati mendapat giliran setelah yang belum pernah dipanggil.
+            $n = Kunjungan::where('id_poli', $k->id_poli)->where('tgl_kunjungan', now()->toDateString())->where('status', 'menunggu')
+                ->when($k->id_dokter, fn ($q, $d) => $q->where(fn ($w) => $w->where('id_dokter', $d)->orWhereNull('id_dokter')))
+                ->orderByRaw('waktu_panggil IS NOT NULL')->orderBy('waktu_panggil')->orderBy('no_antrian')->lockForUpdate()->first();
+            $n?->update(['status' => 'dipanggil', 'waktu_panggil' => now()]);
+
+            return [true, $n];
+        });
+
+        if (! $ok) {
+            return redirect()->route('inventory.antrean.index')->with('error', 'Pasien ini tidak sedang dipanggil atau diperiksa.');
+        }
+
+        return redirect()->route('inventory.antrean.index')->with('success', "{$kunjungan->kodeAntrian()} selesai diperiksa, kasir sudah diberi tahu."
+            . ($berikut ? " Memanggil {$berikut->kodeAntrian()} - {$berikut->pasien->nm_pasien}." : ($request->boolean('berikutnya') ? ' Tidak ada pasien lain yang menunggu.' : '')));
+    }
+
+    /** Koreksi salah tekan, selama kasir belum menginput apa pun. */
+    public function batalSelesai(Kunjungan $kunjungan)
+    {
+        abort_unless(Fitur::isPenyalinanAktif(), 404);
+        $ok = DB::transaction(function () use ($kunjungan) {
+            $k = Kunjungan::whereKey($kunjungan->id_kunjungan)->lockForUpdate()->firstOrFail();
+
+            return $k->menungguInputKasir() && $k->update(['status' => 'diperiksa', 'waktu_selesai_periksa' => null]);
+        });
+
+        return back()->with($ok ? 'success' : 'error', $ok ? "{$kunjungan->kodeAntrian()} dikembalikan ke status diperiksa." : 'Tidak bisa dibatalkan karena kasir sudah menginput pasien ini.');
     }
 
     public function lewati(Kunjungan $kunjungan)

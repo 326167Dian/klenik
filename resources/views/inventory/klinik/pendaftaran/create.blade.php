@@ -146,7 +146,7 @@
                 if (p.id_penjamin) document.getElementById('penjamin').value = p.id_penjamin;
                 document.getElementById('no_kartu').value = p.no_kartu || '';
                 kosongkanHasil();
-                input.value = '';
+                input.value = p.nm_pasien;
             }
 
             async function muatDokter() {

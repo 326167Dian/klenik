@@ -64,6 +64,14 @@
 
     @if ($terkunci)
         <div class="alert alert-warning">Resep sudah diproses farmasi ({{ $pem->resep->statusLabel() }}). Pemeriksaan hanya bisa dilihat.</div>
+    @elseif (! $bisaDokter && \App\Models\Fitur::isPenyalinanAktif())
+        <div class="alert alert-info py-2">
+            Di halaman ini Anda mengisi <b>tanda-tanda vital</b>. Dokter menulis di buku status dan resep kertas.
+            @if ($adm->hasModuleAccess('antrean') && in_array($k->status, ['dipanggil', 'diperiksa', 'kasir'], true))
+                <div class="mt-2">@include('inventory.klinik.antrean._selesai', ['k' => $k])</div>
+            @endif
+            @if ($adm->bolehMenyalinRm())<div class="mt-2"><a href="{{ route('inventory.pemeriksaan.salin', $k->id_kunjungan) }}" class="btn btn-sm btn-outline-primary">Salin Buku Status</a></div>@endif
+        </div>
     @elseif (! $bisaDokter)
         <div class="alert alert-info py-2">Anda bisa mengisi <b>tanda-tanda vital</b>. SOAP, diagnosa, dan resep hanya bisa diisi oleh akun <b>dokter</b>.</div>
     @endif
