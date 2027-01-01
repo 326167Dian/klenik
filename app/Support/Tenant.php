@@ -74,6 +74,7 @@ final class Tenant
         }
 
         config(($t['config'] ?? []) + [
+            'app.name' => $t['nama'],
             'database.default' => 'mysql',
             'database.connections.mysql.url' => null,
             'database.connections.mysql.database' => $t['database'],
