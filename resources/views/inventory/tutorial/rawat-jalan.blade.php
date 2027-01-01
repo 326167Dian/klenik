@@ -1,6 +1,6 @@
 {{-- Tutorial alur pelayanan pasien rawat jalan (hanya untuk admin yang sudah login). Gambar dilayani InventoryTutorialController::image. --}}
 <!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tutorial Pelayanan Pasien Rawat Jalan · Klinik Jaka Mulya</title>
+<title>Tutorial Pelayanan Pasien Rawat Jalan · {{ $tut['nama'] }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -37,7 +37,7 @@ footer{background:var(--soft);font-size:14px;color:var(--mute)}
 </style>
 @include('inventory.tutorial._video-style')
 </head><body>
-<header class="band hero"><div class="wrap"><div><div class="tag">KLINIK JAKA MULYA · MySIFA</div>
+<header class="band hero"><div class="wrap"><div><div class="tag">{{ mb_strtoupper($tut['nama_lengkap']) }} · MySIFA</div>
 <h1>Tutorial Pelayanan Pasien Rawat Jalan</h1>
 <p>Alur lengkap satu kunjungan pasien: pendaftaran, antrean, pemeriksaan perawat dan dokter, e-resep, farmasi, kasir, sampai rekam medis. Semua contoh memakai pasien uji Siti Aminah (CONTOH).</p>
 <ul class="facts"><li><b>12</b><span>langkah</span></li><li><b>7</b><span>tahap alur</span></li><li><b>25</b><span>screenshot</span></li></ul></div>

@@ -1,5 +1,5 @@
 @php
-    $img = fn ($f) => asset('images/klinik/'.$f);
+    $img = fn ($f) => \App\Support\Tenant::gambar($f);
     $wa = fn ($no, $pesan) => 'https://wa.me/'.$no.'?text='.rawurlencode($pesan);
     $waKlinik = $wa($klinik['wa_klinik'], 'Halo '.$klinik['nama'].', saya ingin bertanya tentang layanan klinik.');
     $waDiva = $wa($cfg['wa_diva'], 'Halo Diva Skincare, saya ingin konsultasi perawatan kecantikan.');

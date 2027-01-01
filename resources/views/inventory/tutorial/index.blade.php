@@ -2,8 +2,8 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tutorial Inventory Klinik Jaka Mulya</title>
-<meta name="claude:search" content="Pusat bantuan berisi 20 tutorial bergambar untuk modul inventory aplikasi MySIFA Klinik Jaka Mulya: data master, pesanan dan penerimaan barang, distribusi, retur, pemakaian BHP, stok opname, dan laporan. Setiap tutorial memuat langkah bernomor, screenshot aplikasi yang bisa diperbesar, dan contoh input data. Mirip halaman help center atau buku panduan pengguna.">
+<title>Tutorial Inventory {{ $tut['nama'] }}</title>
+<meta name="claude:search" content="Pusat bantuan berisi 20 tutorial bergambar untuk modul inventory aplikasi MySIFA {{ $tut['nama_lengkap'] }}: data master, pesanan dan penerimaan barang, distribusi, retur, pemakaian BHP, stok opname, dan laporan. Setiap tutorial memuat langkah bernomor, screenshot aplikasi yang bisa diperbesar, dan contoh input data. Mirip halaman help center atau buku panduan pengguna.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -35,7 +35,7 @@ h1,h2,h3{line-height:1.1;margin:0}
 @media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <header class="band hero"><div class="wrap">
-<div><h1>Tutorial Inventory Klinik Jaka Mulya</h1>
+<div><h1>Tutorial Inventory {{ $tut['nama_lengkap'] }}</h1>
 <p>Panduan langkah demi langkah modul inventory aplikasi MySIFA, lengkap dengan screenshot dan contoh input data dari aplikasi yang sebenarnya.</p>
 <ul class="facts"><li><b>20</b><span>tutorial</span></li><li><b>55</b><span>screenshot</span></li><li><b>4</b><span>kelompok menu</span></li></ul>
 <a class="cta" href="#daftar">Lihat daftar tutorial</a></div>
@@ -97,7 +97,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px}
 <header><span class="no">1</span><div><h3>Mengatur header struk dan identitas klinik</h3><p class="menu">Menu: Data Master › Pengaturan</p></div></header>
 <p class="purpose">Menentukan nama klinik, alamat, apoteker, nomor izin, logo, tanda tangan, dan cap yang tercetak di struk, SP, dan laporan.</p>
 @include('inventory.tutorial._video', ['halaman' => 'inventory', 'tahap' => 'header-struk'])
-<div class="grid"><div class="steps"><h4>Langkah</h4><ol><li>Buka menu Data Master › Pengaturan.</li><li>Isi Baris 1 sampai Baris 7: nama klinik, alamat jalan, kelurahan/kecamatan/kota, nama apoteker, No. SIA, No. Telp, dan No. SIPA.</li><li>Isi Alamat Apoteker dan Kota.</li><li>Isi Minimum Exp. Date (Hari). Barang masuk yang kedaluwarsanya lebih dekat dari batas ini akan ditolak saat penerimaan.</li><li>Unggah Logo Header, Tanda Tangan, dan Cap Apotek (format gambar).</li><li>Gulir ke bawah, isi Footer Struk Baris 1 sampai 4 (misalnya ucapan dan alamat website), lalu klik Simpan.</li></ol><div class="ex"><h4>Contoh input data</h4><table><tr><th>Baris 1</th><td>KLINIK JAKA MULYA &amp; DIVA SKIN CARE</td></tr><tr><th>Baris 4</th><td>apt. Ahmad Nurdiansyah, S.Si</td></tr><tr><th>Minimum Exp. Date</th><td>180 hari</td></tr><tr><th>Footer Baris 1</th><td>SEMOGA LEKAS SEMBUH</td></tr></table></div><div class="tips"><h4>Perhatikan</h4><ul><li>Di halaman yang sama ada bagian Radius Kehadiran untuk validasi absen pegawai lewat HP. Kosongkan bila belum dipakai.</li></ul></div></div>
+<div class="grid"><div class="steps"><h4>Langkah</h4><ol><li>Buka menu Data Master › Pengaturan.</li><li>Isi Baris 1 sampai Baris 7: nama klinik, alamat jalan, kelurahan/kecamatan/kota, nama apoteker, No. SIA, No. Telp, dan No. SIPA.</li><li>Isi Alamat Apoteker dan Kota.</li><li>Isi Minimum Exp. Date (Hari). Barang masuk yang kedaluwarsanya lebih dekat dari batas ini akan ditolak saat penerimaan.</li><li>Unggah Logo Header, Tanda Tangan, dan Cap Apotek (format gambar).</li><li>Gulir ke bawah, isi Footer Struk Baris 1 sampai 4 (misalnya ucapan dan alamat website), lalu klik Simpan.</li></ol><div class="ex"><h4>Contoh input data</h4><table><tr><th>Baris 1</th><td>{{ $tut['contoh_nama'] }}</td></tr><tr><th>Baris 4</th><td>{{ $tut['contoh_apoteker'] }}</td></tr><tr><th>Minimum Exp. Date</th><td>180 hari</td></tr><tr><th>Footer Baris 1</th><td>SEMOGA LEKAS SEMBUH</td></tr></table></div><div class="tips"><h4>Perhatikan</h4><ul><li>Di halaman yang sama ada bagian Radius Kehadiran untuk validasi absen pegawai lewat HP. Kosongkan bila belum dipakai.</li></ul></div></div>
 <div class="shots"><figure><button class="zoom" data-src="{{ url('inventory/tutorial/img') }}/01a_header.jpg" data-cap="Isian header struk dan identitas klinik" aria-label="Perbesar: Isian header struk dan identitas klinik"><img src="{{ url('inventory/tutorial/img') }}/01a_header.jpg" alt="Isian header struk dan identitas klinik" loading="lazy" width="1280" height="640"></button><figcaption>Gambar 1.1: Isian header struk dan identitas klinik</figcaption></figure><figure><button class="zoom" data-src="{{ url('inventory/tutorial/img') }}/01b_header_footer.jpg" data-cap="Cap apotek dan footer struk" aria-label="Perbesar: Cap apotek dan footer struk"><img src="{{ url('inventory/tutorial/img') }}/01b_header_footer.jpg" alt="Cap apotek dan footer struk" loading="lazy" width="1280" height="640"></button><figcaption>Gambar 1.2: Cap apotek dan footer struk</figcaption></figure></div></div>
 <a class="top" href="#daftar">Kembali ke daftar tutorial</a>
 </article><article class="tut" id="satuan">
@@ -246,7 +246,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px}
 footer{font-size:14px;color:var(--mute)}
 </style>
 <section class="band" id="contoh"><div class="wrap"><h2>Data contoh yang dipakai di tutorial</h2>
-<p>Semua data bertanda (CONTOH) adalah data latihan yang dibuat untuk tutorial ini. Data ini tidak otomatis tersedia di aplikasi. Anda bisa memasukkannya sendiri sebagai latihan; nomor dokumen akan mengikuti tanggal dan urutan input Anda.</p>
+<p>Semua data bertanda (CONTOH) adalah data latihan yang dibuat untuk tutorial ini. {{ $tut['catatan_data'] }}</p>
 <div class="dt"><table><thead><tr><th>Menu</th><th>Data contoh</th><th>Nomor dokumen</th></tr></thead><tbody>
 <tr><td>Satuan</td><td>roll</td><td>-</td></tr>
 <tr><td>Jenis Obat &amp; Rak</td><td>ALKES1</td><td>-</td></tr>
@@ -262,7 +262,7 @@ footer{font-size:14px;color:var(--mute)}
 <tr><td>Stok Opname Bulanan</td><td>Rak OTC1, fisik 698 tablet</td><td>22-12-2026</td></tr>
 </tbody></table></div></div></section>
 
-<footer class="band"><div class="wrap">Aplikasi: <a href="{{ route('inventory.index') }}">Kembali ke aplikasi</a> · MySIFA, Smart Inventory for Apotek · Screenshot memakai data latihan (Desember 2026), jadi isi daftar di aplikasi Anda bisa berbeda.</div></footer>
+<footer class="band"><div class="wrap">Aplikasi: <a href="{{ route('inventory.index') }}">Kembali ke aplikasi</a> · MySIFA, Smart Inventory for Apotek · {{ $tut['catatan_gambar'] }}</div></footer>
 
 <style>
 dialog{border:0;padding:0;max-width:min(96vw,1400px);background:transparent}

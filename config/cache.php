@@ -52,6 +52,13 @@ return [
             'lock_path' => storage_path('framework/cache/data'),
         ],
 
+        // Kunci jadwal otomatis (bootstrap/app.php): milik aplikasi, bukan milik satu klinik.
+        'jadwal' => [
+            'driver' => 'file',
+            'path' => storage_path('framework/cache/jadwal'),
+            'lock_path' => storage_path('framework/cache/jadwal'),
+        ],
+
         'memcached' => [
             'driver' => 'memcached',
             'persistent_id' => env('MEMCACHED_PERSISTENT_ID'),

@@ -4,6 +4,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Facades\Artisan;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,11 +13,19 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withSchedule(function (Schedule $schedule): void {
-        $schedule->command('stok:sinkronisasi')->dailyAt('02:00');
+        // Dijalankan untuk SEMUA klinik satu per satu. Memakai call(), bukan command(), karena command()
+        // butuh proc_open yang dimatikan di shared hosting. Kuncinya di store tersendiri yang tidak
+        // ikut berpindah per klinik (config/cache.php).
+        $schedule->useCache('jadwal');
+        $schedule->call(fn () => Artisan::call('tenant:jalankan', ['perintah' => 'stok:sinkronisasi']))
+            ->name('klinik-stok-sinkronisasi')->dailyAt('02:00')->withoutOverlapping(60);
         // Varian klinik: rapikan selisih stok total ke stok per lokasi (setelah sinkronisasi di atas).
-        $schedule->command('stok:sinkron-lokasi')->everyFifteenMinutes()->withoutOverlapping();
+        $schedule->call(fn () => Artisan::call('tenant:jalankan', ['perintah' => 'stok:sinkron-lokasi']))
+            ->name('klinik-stok-sinkron-lokasi')->everyFifteenMinutes()->withoutOverlapping(60);
     })
     ->withMiddleware(function (Middleware $middleware): void {
+        // Harus paling pertama: tentukan klinik dari domain sebelum sesi & login berjalan.
+        $middleware->prepend(\App\Http\Middleware\IdentifyTenant::class);
         $middleware->append([
             \App\Http\Middleware\PreventBackHistory::class,
             \App\Http\Middleware\CaptureResellerReferral::class,

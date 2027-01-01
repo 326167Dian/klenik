@@ -7,12 +7,14 @@ use App\Models\CompanySetting;
 use App\Models\Dokter;
 use App\Models\Fitur;
 use App\Models\PageVisit;
+use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /**
- * Halaman depan website klinik ("/") — profil Klinik Jakamulya & Diva Skincare.
- * Data dokter & jadwal diambil dari menu Dokter di aplikasi; teks lain dari config/klinik.php.
+ * Halaman depan website klinik ("/"). Tampilan dan isinya mengikuti klinik yang sedang dibuka:
+ * resources/views/klinik/<klinik>/home.blade.php dan config/klinik/<klinik>.php.
+ * Data dokter & jadwal diambil dari menu Dokter di aplikasi.
  */
 class KlinikHomeController extends Controller
 {
@@ -20,13 +22,14 @@ class KlinikHomeController extends Controller
 
     public function index(Request $request)
     {
-        $cfg = config('klinik');
+        $cfg = Tenant::profil();
         $company = rescue(fn () => CompanySetting::first(), null, false);
 
-        // Alamat & telepon mengikuti menu admin Setting > Profil Perusahaan;
-        // config/klinik.php hanya cadangan bila belum diisi.
-        $alamat = $company?->alamat ? trim(preg_replace('/\s+/', ' ', strip_tags($company->alamat))) : null;
-        $telepon = $company?->telepon ?: null;
+        // Alamat & telepon mengikuti menu admin Setting > Profil Perusahaan (profil klinik hanya
+        // cadangan), kecuali klinik yang memilih selalu memakai isi config/klinik/<klinik>.php.
+        $dariAplikasi = $cfg['identitas_dari_aplikasi'];
+        $alamat = $dariAplikasi && $company?->alamat ? trim(preg_replace('/\s+/', ' ', strip_tags($company->alamat))) : null;
+        $telepon = $dariAplikasi ? ($company?->telepon ?: null) : null;
 
         $klinik = [
             'nama' => $cfg['nama'],
@@ -47,13 +50,15 @@ class KlinikHomeController extends Controller
             'user_agent' => $request->userAgent(),
         ]), null, false);
 
-        seo()->title($cfg['nama'].' Bekasi — Klinik Umum, Gigi & Diva Skincare')
-            ->description('Klinik Jakamulya di Jaka Mulya, Bekasi Selatan: klinik umum, poli gigi, laboratorium, sunat center, KB, dan perawatan kecantikan Diva Skincare oleh dokter. Buat janji via WhatsApp.')
+        seo()->title($cfg['seo']['judul'])
+            ->description($cfg['seo']['deskripsi'])
             ->canonical(url('/'))
-            ->image(asset('images/klinik/tampak-depan.jpg'))
-            ->addSchema($this->schema($klinik));
+            ->addSchema($this->schema($klinik, $cfg['seo']));
+        if ($cfg['seo']['gambar']) {
+            seo()->image(Tenant::gambar($cfg['seo']['gambar']));
+        }
 
-        return view('frontend.klinik.home', compact('cfg', 'klinik', 'dokter', 'artikel', 'ecommerceAktif'));
+        return view(Tenant::view('home'), compact('cfg', 'klinik', 'dokter', 'artikel', 'ecommerceAktif'));
     }
 
     /** Dokter aktif + jadwal praktik dari aplikasi; jatuh ke config bila belum ada data. */
@@ -62,7 +67,7 @@ class KlinikHomeController extends Controller
         $rows = rescue(fn () => Dokter::aktif()->with(['poli', 'jadwal'])->orderBy('nm_dokter')->get(), collect(), false);
 
         if ($rows->isEmpty()) {
-            return collect(config('klinik.dokter_cadangan'))->map(fn ($d) => $d + ['jadwal' => []]);
+            return collect(Tenant::profil()['dokter_cadangan'] ?? [])->map(fn ($d) => $d + ['jadwal' => []]);
         }
 
         return $rows->map(fn ($d) => [
@@ -91,22 +96,21 @@ class KlinikHomeController extends Controller
         return trim(implode(' ', str_split($local, 4)));
     }
 
-    private function schema(array $klinik): array
+    private function schema(array $klinik, array $seo): array
     {
         return array_filter([
             '@context' => 'https://schema.org',
             '@type' => 'MedicalClinic',
             'name' => $klinik['nama'],
             'url' => url('/'),
-            'image' => asset('images/klinik/tampak-depan.jpg'),
+            'image' => $seo['gambar'] ? Tenant::gambar($seo['gambar']) : null,
             'telephone' => $klinik['telepon'],
-            'medicalSpecialty' => ['PrimaryCare', 'Dentistry', 'Dermatology'],
             'address' => [
                 '@type' => 'PostalAddress',
                 'streetAddress' => $klinik['alamat'],
-                'addressRegion' => 'Jawa Barat',
+                'addressRegion' => $seo['provinsi'],
                 'addressCountry' => 'ID',
             ],
-        ]);
+        ] + $seo['schema']);
     }
 }

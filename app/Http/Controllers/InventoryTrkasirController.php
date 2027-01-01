@@ -174,12 +174,15 @@ class InventoryTrkasirController extends Controller
                 ) jual ON jual.kd_barang = b.kd_barang
             ";
             $stokBaru = '(COALESCE(beli.totalbeli, 0) - COALESCE(jual.totaljual, 0))';
+            // Barang tanpa satu pun baris pembelian/penjualan dilewati: stoknya diisi langsung (mis. hasil
+            // migrasi), jadi jangan ditimpa menjadi 0. Sama dengan perbaikan di mysifa-multi (31-12-2026).
+            $adaLedger = '(beli.kd_barang IS NOT NULL OR jual.kd_barang IS NOT NULL)';
 
             $berubah = DB::select("
                 SELECT b.id_barang, b.kd_barang, b.nm_barang,
                        b.stok_barang AS stok_sebelum, {$stokBaru} AS stok_sesudah
                 {$join}
-                WHERE b.stok_barang <> {$stokBaru}
+                WHERE b.stok_barang <> {$stokBaru} AND {$adaLedger}
             ");
 
             if (empty($berubah)) {
@@ -203,7 +206,7 @@ class InventoryTrkasirController extends Controller
                 UPDATE barang b
                 {$join}
                 SET b.stok_barang = {$stokBaru}
-                WHERE b.stok_barang <> {$stokBaru}
+                WHERE b.stok_barang <> {$stokBaru} AND {$adaLedger}
             ");
 
             return count($berubah);
@@ -2393,7 +2396,7 @@ class InventoryTrkasirController extends Controller
         }
 
         $path = str_contains($logo, '/')
-            ? storage_path('app/public/' . $logo)
+            ? \Illuminate\Support\Facades\Storage::disk('public')->path($logo)
             : public_path('apotekberlian/masuk/images/' . $logo);
 
         return is_file($path) ? $path : null;

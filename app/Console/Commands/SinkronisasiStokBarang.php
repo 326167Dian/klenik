@@ -23,6 +23,9 @@ class SinkronisasiStokBarang extends Command
         // dan membatalkan SELURUH UPDATE. Baris semacam itu dikecualikan di sini saja
         // (bukan dihapus), supaya satu baris kotor tidak memblokir sinkronisasi semua
         // barang lain.
+        //
+        // Barang tanpa satu pun baris pembelian/penjualan dilewati (stoknya diisi langsung, mis. hasil
+        // migrasi), supaya tidak ditimpa menjadi 0 -- lihat InventoryTrkasirController::sinkronisasiStok().
         $affected = DB::update('
             UPDATE barang b
             LEFT JOIN (
@@ -40,8 +43,9 @@ class SinkronisasiStokBarang extends Command
                 GROUP BY td.kd_barang
             ) jual ON jual.kd_barang = b.kd_barang
             SET b.stok_barang = (COALESCE(beli.totalbeli, 0) - COALESCE(jual.totaljual, 0))
-            WHERE b.stok_barang <> (COALESCE(beli.totalbeli, 0) - COALESCE(jual.totaljual, 0))
-               OR b.stok_barang IS NULL
+            WHERE (beli.kd_barang IS NOT NULL OR jual.kd_barang IS NOT NULL)
+              AND (b.stok_barang <> (COALESCE(beli.totalbeli, 0) - COALESCE(jual.totaljual, 0))
+               OR b.stok_barang IS NULL)
         ');
 
         $durationMs = round((microtime(true) - $start) * 1000);

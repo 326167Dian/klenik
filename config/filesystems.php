@@ -43,7 +43,8 @@ return [
             'root' => storage_path('app/public'),
             'url' => env('APP_URL').'/storage',
             'visibility' => 'public',
-            'serve' => true,
+            // Disajikan App\Http\Controllers\BerkasKlinikController; root-nya diarahkan per klinik (App\Support\Tenant).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\TutorialVideo;
+use App\Support\Tenant;
 use Illuminate\Support\Facades\Auth;
 
 /**
  * Tutorial modul inventory (20 tutorial bergambar).
  * Halaman dan gambarnya hanya bisa dibuka admin yang sudah login,
  * karena route-nya ada di dalam grup /inventory (auth:admin).
- * Gambar disimpan di resources/tutorial/img (bukan public/) supaya
+ * Gambar disimpan di resources/tutorial/<klinik> (bukan public/) supaya
  * tidak bisa diakses tanpa login.
  */
 class InventoryTutorialController extends Controller
@@ -30,6 +31,7 @@ class InventoryTutorialController extends Controller
     {
         return [
             'video' => TutorialVideo::untukHalaman($halaman),
+            'tut' => Tenant::profil()['tutorial'],
             'bolehIsiVideo' => (bool) Auth::guard('admin')->user()?->isPemilik(),
         ];
     }
@@ -38,8 +40,8 @@ class InventoryTutorialController extends Controller
     {
         abort_unless(preg_match('/^[A-Za-z0-9_-]+\.jpg$/', $file), 404);
 
-        $path = resource_path('tutorial/img/' . $file);
-        abort_unless(is_file($path), 404);
+        $path = Tenant::gambarTutorial($file);
+        abort_unless($path, 404);
 
         return response()->file($path, [
             'Content-Type' => 'image/jpeg',

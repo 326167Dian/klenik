@@ -2,23 +2,45 @@
 
 /*
 |--------------------------------------------------------------------------
-| Profil Website Klinik (halaman depan "/")
+| Profil Klinik Jaka Mulya (halaman depan "/" dan tutorial)
 |--------------------------------------------------------------------------
 |
 | Data yang tampil di halaman depan klinik. Nama, alamat & telepon diambil
 | dari Company Setting bila sudah diisi; nilai di bawah dipakai sebagai cadangan.
+| Foto ada di public/images/klinik/jakamulya.
 | Nomor WhatsApp ditulis format internasional tanpa "+" (62812...).
 |
 */
 
 return [
-    'nama' => env('KLINIK_NAMA', 'Klinik Jakamulya'),
+    // true: alamat & telepon mengikuti menu Profil Perusahaan di aplikasi, nilai di file ini hanya cadangan.
+    'identitas_dari_aplikasi' => true,
+
+    'seo' => [
+        'judul' => 'Klinik Jakamulya Bekasi — Klinik Umum, Gigi & Diva Skincare',
+        'deskripsi' => 'Klinik Jakamulya di Jaka Mulya, Bekasi Selatan: klinik umum, poli gigi, laboratorium, sunat center, KB, dan perawatan kecantikan Diva Skincare oleh dokter. Buat janji via WhatsApp.',
+        'gambar' => 'tampak-depan.jpg',
+        'provinsi' => 'Jawa Barat',
+        'schema' => ['medicalSpecialty' => ['PrimaryCare', 'Dentistry', 'Dermatology']],
+    ],
+
+    // Nama & keterangan yang tampil di halaman tutorial; screenshot di resources/tutorial/jakamulya
+    'tutorial' => [
+        'nama' => 'Klinik Jaka Mulya',
+        'nama_lengkap' => 'Klinik Jaka Mulya',
+        'contoh_nama' => 'KLINIK JAKA MULYA & DIVA SKIN CARE',
+        'contoh_apoteker' => 'apt. Ahmad Nurdiansyah, S.Si',
+        'catatan_data' => 'Data ini tidak otomatis tersedia di aplikasi. Anda bisa memasukkannya sendiri sebagai latihan; nomor dokumen akan mengikuti tanggal dan urutan input Anda.',
+        'catatan_gambar' => 'Screenshot memakai data latihan (Desember 2026), jadi isi daftar di aplikasi Anda bisa berbeda.',
+    ],
+
+    'nama' => 'Klinik Jakamulya',
     'tagline' => 'Klinik Umum · Gigi · Laboratorium · Kecantikan',
     'alamat' => 'Jl. Cikunir Raya No. 29 RT 01/02, Jaka Mulya, Bekasi Selatan, Kota Bekasi 17146',
     'maps_query' => 'Klinik Jakamulya, Jl. Cikunir Raya No.29, Jaka Mulya, Bekasi Selatan',
 
-    'wa_klinik' => env('KLINIK_WA', '6281298798260'),       // informasi pelayanan klinik & poli gigi
-    'wa_diva' => env('KLINIK_WA_DIVA', '6281289277647'),    // Diva Skincare
+    'wa_klinik' => '6281298798260',       // informasi pelayanan klinik & poli gigi
+    'wa_diva' => '6281289277647',    // Diva Skincare
     'telepon_tampil' => '0812 9879 8260',
     'instagram_diva' => 'https://www.instagram.com/diva_skincare12/',
 

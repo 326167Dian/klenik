@@ -2,11 +2,8 @@
 
 namespace App\Providers;
 
-use App\Models\Category;
-use App\Models\CompanySetting;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
-use App\Models\JenisObat;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Order;
 
@@ -35,9 +32,8 @@ class AppServiceProvider extends ServiceProvider
             return;
         }
 
-        View::share('companySetting', CompanySetting::first() ?? new CompanySetting());
-        View::share('jenisobat', JenisObat::get());
-        View::share('kategori', Category::get());
+        // companySetting, jenisobat, dan kategori dibagikan di App\Http\Middleware\IdentifyTenant,
+        // setelah klinik (dan databasenya) diketahui.
         View::composer('*', function ($view) {
             $cartCount = 0;
             $cartTotal = 0;
