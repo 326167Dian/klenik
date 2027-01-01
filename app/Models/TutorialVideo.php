@@ -39,6 +39,7 @@ class TutorialVideo extends Model
                 'lap-barang-masuk' => 'Laporan barang masuk',
                 'lap-item-barang' => 'Laporan item barang',
                 'lap-stok-opname' => 'Laporan stok opname',
+                'operator' => 'Mengelola operator dan hak akses',
             ],
         ],
         'rawat-jalan' => [

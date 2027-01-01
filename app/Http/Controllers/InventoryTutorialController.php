@@ -7,7 +7,7 @@ use App\Support\Tenant;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Tutorial modul inventory (20 tutorial bergambar).
+ * Tutorial modul inventory (21 tutorial bergambar).
  * Halaman dan gambarnya hanya bisa dibuka admin yang sudah login,
  * karena route-nya ada di dalam grup /inventory (auth:admin).
  * Gambar disimpan di resources/tutorial/<klinik> (bukan public/) supaya

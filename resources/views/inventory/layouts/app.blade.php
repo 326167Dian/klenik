@@ -497,7 +497,7 @@
                         </li>
                     @endif
 
-                    {{-- Tutorial modul inventory (20 tutorial bergambar), dibuka di tab baru. --}}
+                    {{-- Tutorial modul inventory (21 tutorial bergambar), dibuka di tab baru. --}}
                     <li class="nav-group-title">BANTUAN</li>
                     <li class="nav-menu-item">
                         <a href="{{ route('inventory.tutorial.index') }}" target="_blank" rel="noopener">
