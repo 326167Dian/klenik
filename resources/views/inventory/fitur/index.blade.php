@@ -72,6 +72,12 @@
                 resep kertas. Jika Aktif, kasir menyalin tindakan (tarif bisa diubah) dan resep di menu Kasir Klinik, perawat
                 menyalin SOAP, diagnosa, dan surat di menu Pemeriksaan, dan apoteker menelaah resepnya menyusul. Jika Tidak Aktif, dokter mengisi sendiri di menu Pemeriksaan.
             </p>
+            <p class="text-muted mb-0 mt-2">
+                <strong>{{ \App\Models\Fitur::NAMA_LABEL_KLINIK }}</strong>: untuk klinik yang tidak menjual obat online
+                (beda dari E-Commerce di atas, tidak mengunci halaman apa pun). Jika Tidak Aktif, tingkatan Harga Jual ke-2/ke-3
+                di menu Item Barang, Barang Masuk, Edit/Retur Pembelian, dan Penjualan/Kasir memakai istilah apotek lama
+                "Resep"/"Marketplace". Jika Aktif, istilahnya jadi "BPJS"/"Asuransi Lainnya".
+            </p>
         </div>
     </div>
 @endsection

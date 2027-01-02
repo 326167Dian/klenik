@@ -44,8 +44,8 @@
                         <label>Jenis Transaksi (item baru)</label>
                         <select class="form-control" id="jenistx">
                             <option value="1" @selected((int) $trkasir->jenistx === 1)>Reguler</option>
-                            <option value="2" @selected((int) $trkasir->jenistx === 2)>Resep</option>
-                            <option value="3" @selected((int) $trkasir->jenistx === 3)>Marketplace</option>
+                            <option value="2" @selected((int) $trkasir->jenistx === 2)>{{ \App\Models\Fitur::labelHargaTier2() }}</option>
+                            <option value="3" @selected((int) $trkasir->jenistx === 3)>{{ \App\Models\Fitur::labelHargaTier3() }}</option>
                         </select>
                         <small class="text-muted">Hanya berlaku untuk item yang ditambahkan sekarang -- jenis transaksi transaksi ini sendiri tidak diubah lewat layar ini.</small>
                     </div>

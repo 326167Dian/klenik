@@ -54,11 +54,11 @@
                     <td>Rp {{ number_format($barang->hrgjual_barang, 0, ',', '.') }}</td>
                 </tr>
                 <tr>
-                    <th>Harga Jual Resep</th>
+                    <th>Harga Jual {{ \App\Models\Fitur::labelHargaTier2() }}</th>
                     <td>Rp {{ number_format($barang->hrgjual_barang1, 0, ',', '.') }}</td>
                 </tr>
                 <tr style="background-color:#e6ffff;">
-                    <th>Harga Jual Marketplace</th>
+                    <th>Harga Jual {{ \App\Models\Fitur::labelHargaTier3() }}</th>
                     <td>Rp {{ number_format($barang->hrgjual_barang2, 0, ',', '.') }}</td>
                 </tr>
                 <tr>

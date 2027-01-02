@@ -22,9 +22,8 @@
             <th>Jenis &amp; Rak</th>
             <th>Harga Beli</th>
             <th>Harga Jual Reguler</th>
-            <th>Harga Jual Dokter</th>
-            <th>Harga Jual Halodoc</th>
-            <th>Harga Jual Market place</th>
+            <th>Harga Jual {{ \App\Models\Fitur::labelHargaTier2() }}</th>
+            <th>Harga Jual {{ \App\Models\Fitur::labelHargaTier3() }}</th>
         </tr>
         @foreach ($rows as $i => $barang)
             <tr>
@@ -43,7 +42,6 @@
                 <td>{{ $barang->hrgjual_barang }}</td>
                 <td>{{ $barang->hrgjual_barang1 }}</td>
                 <td>{{ $barang->hrgjual_barang2 }}</td>
-                <td>{{ $barang->hrgjual_barang3 }}</td>
             </tr>
         @endforeach
     </table>

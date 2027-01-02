@@ -26,8 +26,8 @@
                         <label>Jenis Penjualan</label>
                         <select class="form-control" id="tipe">
                             <option value="1">Reguler</option>
-                            <option value="2">Resep</option>
-                            <option value="3">Nakes</option>
+                            <option value="2">{{ \App\Models\Fitur::labelHargaTier2() }}</option>
+                            <option value="3">{{ \App\Models\Fitur::labelHargaTier3() }}</option>
                             <option value="7">SEMUA</option>
                         </select>
                     </div>

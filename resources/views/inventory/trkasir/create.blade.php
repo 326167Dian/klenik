@@ -42,8 +42,8 @@
                         <label>Jenis Transaksi</label>
                         <select class="form-control" id="jenistx">
                             <option value="1">Reguler</option>
-                            <option value="2">Resep</option>
-                            <option value="3">Marketplace</option>
+                            <option value="2">{{ \App\Models\Fitur::labelHargaTier2() }}</option>
+                            <option value="3">{{ \App\Models\Fitur::labelHargaTier3() }}</option>
                         </select>
                     </div>
                     <div class="form-group">

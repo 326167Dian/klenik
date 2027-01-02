@@ -83,12 +83,12 @@
                                 value="{{ old('hrgjual_barang', $barang->hrgjual_barang) }}">
                         </div>
                         <div class="form-group">
-                            <label>Harga Jual Resep *</label>
+                            <label>Harga Jual {{ \App\Models\Fitur::labelHargaTier2() }} *</label>
                             <input type="number" min="0" name="hrgjual_barang1" class="form-control" required
                                 value="{{ old('hrgjual_barang1', $barang->hrgjual_barang1) }}">
                         </div>
                         <div class="form-group">
-                            <label>Harga Jual Marketplace *</label>
+                            <label>Harga Jual {{ \App\Models\Fitur::labelHargaTier3() }} *</label>
                             <input type="number" min="0" name="hrgjual_barang2" class="form-control" required
                                 value="{{ old('hrgjual_barang2', $barang->hrgjual_barang2) }}">
                         </div>

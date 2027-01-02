@@ -51,9 +51,23 @@ class Fitur extends Model
      */
     public const NAMA_PENYALINAN = 'Mode Penyalinan';
 
+    /**
+     * Toggle independen khusus istilah tingkatan harga jual ke-2/ke-3 (lihat
+     * labelHargaTier2()/labelHargaTier3()) -- SENGAJA terpisah dari
+     * NAMA_ECOMMERCE, karena menonaktifkan E-Commerce juga mengunci halaman lain
+     * yang tidak terkait (Data Perusahaan, Artikel, dll). Bawaan: tidak aktif
+     * (istilah apotek lama "Resep"/"Marketplace").
+     */
+    public const NAMA_LABEL_KLINIK = 'Label Harga Klinik';
+
     public static function isPenyalinanAktif(): bool
     {
         return strtoupper((string) static::where('fitur', self::NAMA_PENYALINAN)->value('acc')) === 'Y';
+    }
+
+    public static function isLabelKlinikAktif(): bool
+    {
+        return strtoupper((string) static::where('fitur', self::NAMA_LABEL_KLINIK)->value('acc')) === 'Y';
     }
 
     public static function isPremiumAktif(): bool
@@ -77,6 +91,28 @@ class Fitur extends Model
         }
 
         return strtoupper((string) $acc) === 'Y';
+    }
+
+    /**
+     * Label tingkatan harga jual ke-2 & ke-3 (kolom barang.hrgjual_barang1/_barang2),
+     * digerbang NAMA_LABEL_KLINIK (lihat catatan konstanta itu soal kenapa BUKAN
+     * NAMA_ECOMMERCE): nonaktif (bawaan) -> istilah apotek lama "Resep"/
+     * "Marketplace" (tingkatan ini dipakai pembeli toko online: resep vs harga
+     * marketplace bebas). Aktif -> istilah klinik "BPJS"/"Asuransi Lainnya"
+     * (tingkatan kedua/ketiga dipakai beda harga per penjamin, bukan kanal
+     * penjualan) -- diminta user 2027-01-02 untuk Klinik BTN.
+     * Dipakai di seluruh layar Inventory yang menampilkan/mengisi 3 tingkatan harga
+     * jual ini (Item Barang, Barang Masuk, Edit/Retur Pembelian, Penjualan/Kasir,
+     * Neraca Laba Rugi, Laba Penjualan > Detail Jenis Penjualan).
+     */
+    public static function labelHargaTier2(): string
+    {
+        return self::isLabelKlinikAktif() ? 'BPJS' : 'Resep';
+    }
+
+    public static function labelHargaTier3(): string
+    {
+        return self::isLabelKlinikAktif() ? 'Asuransi Lainnya' : 'Marketplace';
     }
 
     /**

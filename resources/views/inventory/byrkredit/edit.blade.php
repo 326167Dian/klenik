@@ -99,11 +99,11 @@
                         <input type="text" class="form-control" id="hrgjual_dtrbmasuk">
                     </div>
                     <div class="form-group">
-                        <label>Harga Jual Resep</label>
+                        <label>Harga Jual {{ \App\Models\Fitur::labelHargaTier2() }}</label>
                         <input type="text" class="form-control" id="hrgjual_dtrbmasuk_resep">
                     </div>
                     <div class="form-group">
-                        <label>Harga Jual Nakes</label>
+                        <label>Harga Jual {{ \App\Models\Fitur::labelHargaTier3() }}</label>
                         <input type="text" class="form-control" id="hrgjual_dtrbmasuk_nakes">
                     </div>
                     <button type="button" class="btn btn-success mt-2" onclick="simpanDetail()">Simpan Detail</button>

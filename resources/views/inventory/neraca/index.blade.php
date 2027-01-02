@@ -44,8 +44,8 @@
                                 <td width="250px">
                                     Penjualan<br>
                                     Penjualan Reguler<br>
-                                    Penjualan Member<br>
-                                    Penjualan Marketplace
+                                    Penjualan {{ \App\Models\Fitur::labelHargaTier2() }}<br>
+                                    Penjualan {{ \App\Models\Fitur::labelHargaTier3() }}
                                 </td>
                                 <td>
                                     Rp {{ number_format($hasil['penjualan'], 0, ',', '.') }}<br>
