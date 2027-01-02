@@ -136,6 +136,14 @@
             });
 
             document.getElementById('form-distribusi').addEventListener('submit', e => {
+                // DataTables melepas baris yang tidak tampil (karena Search atau halaman lain)
+                // dari <tbody>. Browser tidak ikut mengirim input di baris yang sedang lepas
+                // dari dokumen saat submit, walau checkbox-nya tercentang -- sehingga barang
+                // yang dicentang sebelum pindah halaman/Search bisa hilang. Tampilkan dulu
+                // SEMUA baris (hapus filter Search, semua halaman) supaya seluruh baris yang
+                // tercentang ikut terkirim.
+                tabel.search('').page.len(-1).draw();
+
                 if (! document.querySelectorAll('.chk-pilih:checked').length) {
                     e.preventDefault();
                     alert('Pilih (centang) minimal satu barang dulu.');
