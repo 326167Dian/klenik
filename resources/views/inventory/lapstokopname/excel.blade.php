@@ -11,6 +11,7 @@
 <body>
     <center><h1>LAPORAN STOK OPNAME</h1></center>
     Dicetak Oleh : {{ $printedBy }} Tanggal : {{ now()->format('Y-m-d') }}
+    &nbsp; Lokasi : {{ $lokasi ? $lokasi->kd_lokasi . ' - ' . $lokasi->nm_lokasi : 'Semua Lokasi' }}
     <table border="1">
         <tr style="text-align:center; font-weight:bold;">
             <td>No</td>

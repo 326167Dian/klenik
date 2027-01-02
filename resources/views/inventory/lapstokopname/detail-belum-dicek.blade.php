@@ -5,7 +5,10 @@
 @section('content')
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title">BARANG BELUM DICEK - RAK {{ $jenisobat === '' ? '(Tanpa Jenis Obat)' : $jenisobat }} ({{ $tglAwal }} SD {{ $tglAkhir }})</h3>
+            <h3 class="card-title">
+                BARANG BELUM DICEK - RAK {{ $jenisobat === '' ? '(Tanpa Jenis Obat)' : $jenisobat }} ({{ $tglAwal }} SD {{ $tglAkhir }})
+                &mdash; {{ $lokasi ? 'LOKASI ' . $lokasi->kd_lokasi . ' - ' . $lokasi->nm_lokasi : 'SEMUA LOKASI' }}
+            </h3>
         </div>
         <div class="card-body">
             <button type="button" class="btn btn-danger btn-flat mb-3" onclick="window.close();">TUTUP</button>

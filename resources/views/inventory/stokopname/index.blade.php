@@ -61,6 +61,18 @@
                         </select>
                     </div>
                 </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>Lokasi (Gudang/Depo)</label>
+                        <select class="form-control" id="id_lokasi">
+                            <option value="">-- Semua Lokasi --</option>
+                            @foreach ($daftarLokasi as $l)
+                                <option value="{{ $l->id_lokasi }}">{{ $l->kd_lokasi }} - {{ $l->nm_lokasi }}</option>
+                            @endforeach
+                        </select>
+                        <small class="form-text text-muted">Kosongkan untuk opname gabungan seperti apotek (satu gudang).</small>
+                    </div>
+                </div>
             </div>
 
             <button type="button" class="btn btn-primary" id="btnTampil">TAMPIL</button>
@@ -74,14 +86,16 @@
     document.getElementById('btnTampil').addEventListener('click', function () {
         var tglAwal = document.getElementById('tgl_awal').value;
         var jenisobat = document.getElementById('jenisobat').value;
+        var idLokasi = document.getElementById('id_lokasi').value;
         if (!tglAwal) { alert('Tanggal wajib diisi.'); return; }
-        var qs = new URLSearchParams({ tgl: tglAwal, jenisobat: jenisobat }).toString();
+        var qs = new URLSearchParams({ tgl: tglAwal, jenisobat: jenisobat, id_lokasi: idLokasi }).toString();
         window.open("{{ route('inventory.stokopname.tampil') }}?" + qs, '_blank');
     });
 
     document.getElementById('btnExcel').addEventListener('click', function () {
         var jenisobat = document.getElementById('jenisobat').value;
-        var qs = new URLSearchParams({ jenisobat: jenisobat }).toString();
+        var idLokasi = document.getElementById('id_lokasi').value;
+        var qs = new URLSearchParams({ jenisobat: jenisobat, id_lokasi: idLokasi }).toString();
         window.open("{{ route('inventory.stokopname.excel') }}?" + qs, '_blank');
     });
 </script>

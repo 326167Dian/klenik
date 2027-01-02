@@ -7,7 +7,10 @@
 
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title">LAPORAN STOK OPNAME TANGGAL {{ $tglAwal }} SD {{ $tglAkhir }}</h3>
+            <h3 class="card-title">
+                LAPORAN STOK OPNAME TANGGAL {{ $tglAwal }} SD {{ $tglAkhir }}
+                &mdash; {{ $lokasi ? 'LOKASI ' . $lokasi->kd_lokasi . ' - ' . $lokasi->nm_lokasi : 'SEMUA LOKASI' }}
+            </h3>
         </div>
         <div class="card-body">
             @if ($admin->isPemilik())
@@ -16,6 +19,7 @@
                     <input type="hidden" name="tgl_awal" value="{{ $tglAwal }}">
                     <input type="hidden" name="tgl_akhir" value="{{ $tglAkhir }}">
                     <input type="hidden" name="shift" value="{{ $shift }}">
+                    <input type="hidden" name="id_lokasi" value="{{ optional($lokasi)->id_lokasi }}">
                     <button type="submit" class="btn btn-success btn-flat" onclick="return confirm('Sinkronisasi akan mencatat SEMUA item minus pada rentang ini sebagai transaksi penjualan dan MENGURANGI stok riil secara permanen. Lanjutkan?');">SINKRONISASI STOK MINUS</button>
                 </form>
                 <form method="POST" action="{{ route('inventory.lapstokopname.sinkron-plus') }}" class="d-inline">
@@ -23,6 +27,7 @@
                     <input type="hidden" name="tgl_awal" value="{{ $tglAwal }}">
                     <input type="hidden" name="tgl_akhir" value="{{ $tglAkhir }}">
                     <input type="hidden" name="shift" value="{{ $shift }}">
+                    <input type="hidden" name="id_lokasi" value="{{ optional($lokasi)->id_lokasi }}">
                     <button type="submit" class="btn btn-warning btn-flat" onclick="return confirm('Sinkronisasi akan mencatat SEMUA item lebih pada rentang ini sebagai transaksi pembelian dan MENAMBAH stok riil secara permanen. Lanjutkan?');">SINKRONISASI STOK PLUS</button>
                 </form>
             @endif
@@ -111,7 +116,7 @@
                             <td class="text-center">{{ $rj->sudah_dicek }}</td>
                             <td class="text-center" @if ($rj->belum_dicek > 0) style="color:#dd4b39;font-weight:bold;" @endif>{{ $rj->belum_dicek }}</td>
                             <td class="text-center">
-                                <a class="btn btn-xs btn-primary" target="_blank" href="{{ route('inventory.lapstokopname.detail-belum-dicek', ['jenisobat' => $rj->jenisobat, 'tgl_awal' => $tglAwal, 'tgl_akhir' => $tglAkhir, 'shift' => $shift]) }}">Detail</a>
+                                <a class="btn btn-xs btn-primary" target="_blank" href="{{ route('inventory.lapstokopname.detail-belum-dicek', ['jenisobat' => $rj->jenisobat, 'tgl_awal' => $tglAwal, 'tgl_akhir' => $tglAkhir, 'shift' => $shift, 'id_lokasi' => optional($lokasi)->id_lokasi]) }}">Detail</a>
                             </td>
                         </tr>
                     @endforeach

@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Batch;
+use App\Models\Lokasi;
 use App\Models\Product;
 use App\Models\StokOpname;
 use App\Models\Trbmasuk;
 use App\Models\TrbmasukDetail;
 use App\Models\Trkasir;
 use App\Models\TrkasirDetail;
+use App\Services\StokLokasiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -72,6 +74,28 @@ class InventoryLapstokopnameController extends Controller
      * Header HANYA dibuat jika ada minimal 1 baris yang disinkron (legacy selalu
      * bikin header meski nol baris -- dihindari di sini, sekadar mencegah sampah
      * baris histori kosong, bukan mengubah logika sinkronisasi itu sendiri).
+     *
+     * **Ditambahkan (bukan bagian legacy): lokasi (gudang/depo), menyambung fitur
+     * yang sama di [[App\Http\Controllers\InventoryStokopnameController]].**
+     * Dropdown "Lokasi" opsional di index(), dibawa sebagai `id_lokasi` ke
+     * laporan()/detailBelumDicek()/excel()/sinkronMinus()/sinkronPlus():
+     * - Kosong ("Semua Lokasi") = hanya baris `stok_opname.id_lokasi` NULL
+     *   (opname lama/gabungan), dan "Total Item"/"Stok" dari `barang.stok_barang`
+     *   (total semua lokasi) -- PERSIS perilaku lama di atas.
+     * - Dipilih = hanya baris milik lokasi itu, "Total Item"/"Stok" dari saldo
+     *   `stok_lokasi` lokasi itu saja.
+     * Dua cakupan ini TIDAK PERNAH digabung dalam satu query (lihat catatan di
+     * tiap method) -- baris per-lokasi dan baris lama adalah dua hasil hitung
+     * fisik yang beda konteks.
+     *
+     * **Sinkronisasi per lokasi:** bila baris yang disinkron `id_lokasi`-nya
+     * terisi, SELAIN logika lama (trkasir_detail/trbmasuk_detail sintetis +
+     * `barang.stok_barang` di-increment/decrement, TIDAK BERUBAH, supaya
+     * `stok_barang` tetap valid sebagai TOTAL semua lokasi), saldo
+     * `stok_lokasi` milik lokasi itu SENDIRI juga disesuaikan lewat
+     * [[App\Services\StokLokasiService]] (jenis `opname`, ref = kode
+     * transaksi sintetis yang sama) -- supaya depo yang opname-nya disinkron
+     * langsung benar saldonya, bukan cuma total apotek yang benar.
      */
     public function index()
     {
@@ -92,23 +116,36 @@ class InventoryLapstokopnameController extends Controller
         return view('inventory.lapstokopname.index', [
             'judul' => 'Inventory',
             'ringkasan' => $ringkasan,
+            'daftarLokasi' => Lokasi::aktif()->orderBy('kd_lokasi')->get(),
         ]);
     }
 
-    /** Ports act=laporanbulanan. */
+    /**
+     * Ports act=laporanbulanan. Lihat catatan kelas soal `id_lokasi` -- kosong =
+     * hanya baris lama/gabungan (id_lokasi NULL), dipilih = hanya baris lokasi itu.
+     */
     public function laporan(Request $request)
     {
+        $this->kosongkanIdLokasi($request);
+
         $validated = $request->validate([
             'tgl_awal' => 'required|date',
             'tgl_akhir' => 'required|date',
             'shift' => 'required|integer|min:0|max:3',
+            'id_lokasi' => 'nullable|integer|exists:lokasi,id_lokasi',
         ]);
+        $idLokasi = $validated['id_lokasi'] ?? null;
 
         $detail = StokOpname::query()
             ->join('barang', 'barang.id_barang', '=', 'stok_opname.id_barang')
             ->leftJoin('admin', 'admin.id_admin', '=', 'stok_opname.id_admin')
             ->where('stok_opname.shift', $validated['shift'])
             ->where('stok_opname.tgl_stokopname', $validated['tgl_awal'])
+            ->when(
+                filled($idLokasi),
+                fn ($q) => $q->where('stok_opname.id_lokasi', $idLokasi),
+                fn ($q) => $q->whereNull('stok_opname.id_lokasi')
+            )
             ->orderBy('barang.nm_barang')
             ->select('stok_opname.*', 'barang.nm_barang', 'barang.sat_barang', 'admin.nama_lengkap')
             ->get();
@@ -116,28 +153,62 @@ class InventoryLapstokopnameController extends Controller
         $totals = StokOpname::query()
             ->where('shift', $validated['shift'])
             ->whereBetween('tgl_stokopname', [$validated['tgl_awal'], $validated['tgl_akhir']])
+            ->when(
+                filled($idLokasi),
+                fn ($q) => $q->where('id_lokasi', $idLokasi),
+                fn ($q) => $q->whereNull('id_lokasi')
+            )
             ->selectRaw('
                 SUM(CASE WHEN ttl_hrgbrg < 0 THEN ttl_hrgbrg ELSE 0 END) as minus,
                 SUM(CASE WHEN ttl_hrgbrg > 0 THEN ttl_hrgbrg ELSE 0 END) as plus
             ')
             ->first();
 
-        $rekapJenis = DB::table('barang as b')
-            ->leftJoin('stok_opname as so', function ($join) use ($validated) {
-                $join->on('so.id_barang', '=', 'b.id_barang')
-                    ->where('so.shift', '=', $validated['shift'])
-                    ->whereBetween('so.tgl_stokopname', [$validated['tgl_awal'], $validated['tgl_akhir']]);
-            })
-            ->where('b.stok_barang', '>', 0)
-            ->groupBy('b.jenisobat')
-            ->orderBy('b.jenisobat')
-            ->selectRaw('b.jenisobat, COUNT(DISTINCT b.id_barang) as total_item, COUNT(DISTINCT so.id_barang) as sudah_dicek')
-            ->get()
-            ->map(function ($row) {
-                $row->belum_dicek = $row->total_item - $row->sudah_dicek;
+        if (filled($idLokasi)) {
+            // "Total Item" rak ini dihitung dari barang yang tercatat punya saldo di
+            // lokasi ini (stok_lokasi), bukan barang.stok_barang (total semua lokasi).
+            $rekapJenis = DB::table('barang as b')
+                ->joinSub(
+                    DB::table('stok_lokasi')->select('kd_barang')->distinct()->where('id_lokasi', $idLokasi),
+                    'sl',
+                    'sl.kd_barang',
+                    '=',
+                    DB::raw('CAST(b.kd_barang AS CHAR)')
+                )
+                ->leftJoin('stok_opname as so', function ($join) use ($validated, $idLokasi) {
+                    $join->on('so.id_barang', '=', 'b.id_barang')
+                        ->where('so.shift', '=', $validated['shift'])
+                        ->whereBetween('so.tgl_stokopname', [$validated['tgl_awal'], $validated['tgl_akhir']])
+                        ->where('so.id_lokasi', '=', $idLokasi);
+                })
+                ->groupBy('b.jenisobat')
+                ->orderBy('b.jenisobat')
+                ->selectRaw('b.jenisobat, COUNT(DISTINCT b.id_barang) as total_item, COUNT(DISTINCT so.id_barang) as sudah_dicek')
+                ->get()
+                ->map(function ($row) {
+                    $row->belum_dicek = $row->total_item - $row->sudah_dicek;
 
-                return $row;
-            });
+                    return $row;
+                });
+        } else {
+            $rekapJenis = DB::table('barang as b')
+                ->leftJoin('stok_opname as so', function ($join) use ($validated) {
+                    $join->on('so.id_barang', '=', 'b.id_barang')
+                        ->where('so.shift', '=', $validated['shift'])
+                        ->whereBetween('so.tgl_stokopname', [$validated['tgl_awal'], $validated['tgl_akhir']])
+                        ->whereNull('so.id_lokasi');
+                })
+                ->where('b.stok_barang', '>', 0)
+                ->groupBy('b.jenisobat')
+                ->orderBy('b.jenisobat')
+                ->selectRaw('b.jenisobat, COUNT(DISTINCT b.id_barang) as total_item, COUNT(DISTINCT so.id_barang) as sudah_dicek')
+                ->get()
+                ->map(function ($row) {
+                    $row->belum_dicek = $row->total_item - $row->sudah_dicek;
+
+                    return $row;
+                });
+        }
 
         return view('inventory.lapstokopname.laporan', [
             'judul' => 'Inventory',
@@ -147,32 +218,65 @@ class InventoryLapstokopnameController extends Controller
             'tglAwal' => $validated['tgl_awal'],
             'tglAkhir' => $validated['tgl_akhir'],
             'shift' => $validated['shift'],
+            'lokasi' => filled($idLokasi) ? Lokasi::find($idLokasi) : null,
         ]);
     }
 
-    /** Ports act=detail_belum_dicek. */
+    /**
+     * Ports act=detail_belum_dicek. Bila `id_lokasi` diisi, daftar & kolom "Stok"
+     * dari saldo `stok_lokasi` lokasi itu, bukan `barang.stok_barang` -- lihat
+     * catatan kelas.
+     */
     public function detailBelumDicek(Request $request)
     {
+        $this->kosongkanIdLokasi($request);
+
         $validated = $request->validate([
             'jenisobat' => 'nullable|string',
             'tgl_awal' => 'required|date',
             'tgl_akhir' => 'required|date',
             'shift' => 'required|integer|min:0|max:3',
+            'id_lokasi' => 'nullable|integer|exists:lokasi,id_lokasi',
         ]);
         $jenisobat = $validated['jenisobat'] ?? '';
+        $idLokasi = $validated['id_lokasi'] ?? null;
 
-        $rows = Product::query()
-            ->where('jenisobat', $jenisobat)
-            ->where('stok_barang', '>', 0)
-            ->whereNotExists(function ($q) use ($validated) {
-                $q->select(DB::raw(1))
-                    ->from('stok_opname as so')
-                    ->whereColumn('so.id_barang', 'barang.id_barang')
-                    ->where('so.shift', $validated['shift'])
-                    ->whereBetween('so.tgl_stokopname', [$validated['tgl_awal'], $validated['tgl_akhir']]);
-            })
-            ->orderBy('nm_barang')
-            ->get(['kd_barang', 'nm_barang', 'sat_barang', 'stok_barang']);
+        if (filled($idLokasi)) {
+            $rows = DB::table('barang as a')
+                ->joinSub(
+                    DB::table('stok_lokasi')->selectRaw('kd_barang, SUM(qty) as qty')->where('id_lokasi', $idLokasi)->groupBy('kd_barang'),
+                    'sl',
+                    'sl.kd_barang',
+                    '=',
+                    DB::raw('CAST(a.kd_barang AS CHAR)')
+                )
+                ->where('a.jenisobat', $jenisobat)
+                ->whereNotExists(function ($q) use ($validated, $idLokasi) {
+                    $q->select(DB::raw(1))
+                        ->from('stok_opname as so')
+                        ->whereColumn('so.id_barang', 'a.id_barang')
+                        ->where('so.shift', $validated['shift'])
+                        ->whereBetween('so.tgl_stokopname', [$validated['tgl_awal'], $validated['tgl_akhir']])
+                        ->where('so.id_lokasi', $idLokasi);
+                })
+                ->orderBy('a.nm_barang')
+                ->selectRaw('a.kd_barang, a.nm_barang, a.sat_barang, sl.qty as stok_barang')
+                ->get();
+        } else {
+            $rows = Product::query()
+                ->where('jenisobat', $jenisobat)
+                ->where('stok_barang', '>', 0)
+                ->whereNotExists(function ($q) use ($validated) {
+                    $q->select(DB::raw(1))
+                        ->from('stok_opname as so')
+                        ->whereColumn('so.id_barang', 'barang.id_barang')
+                        ->where('so.shift', $validated['shift'])
+                        ->whereBetween('so.tgl_stokopname', [$validated['tgl_awal'], $validated['tgl_akhir']])
+                        ->whereNull('so.id_lokasi');
+                })
+                ->orderBy('nm_barang')
+                ->get(['kd_barang', 'nm_barang', 'sat_barang', 'stok_barang']);
+        }
 
         return view('inventory.lapstokopname.detail-belum-dicek', [
             'judul' => 'Inventory',
@@ -180,23 +284,33 @@ class InventoryLapstokopnameController extends Controller
             'jenisobat' => $jenisobat,
             'tglAwal' => $validated['tgl_awal'],
             'tglAkhir' => $validated['tgl_akhir'],
+            'lokasi' => filled($idLokasi) ? Lokasi::find($idLokasi) : null,
         ]);
     }
 
-    /** Ports cetak_stokopname_excel.php -- lihat catatan kelas soal optimasi N+1. */
+    /** Ports cetak_stokopname_excel.php -- lihat catatan kelas soal optimasi N+1 & `id_lokasi`. */
     public function excel(Request $request)
     {
+        $this->kosongkanIdLokasi($request);
+
         $validated = $request->validate([
             'tgl_awal' => 'required|date',
             'tgl_akhir' => 'required|date',
             'shift' => 'required|integer|min:0|max:3',
+            'id_lokasi' => 'nullable|integer|exists:lokasi,id_lokasi',
         ]);
+        $idLokasi = $validated['id_lokasi'] ?? null;
 
         $rows = StokOpname::query()
             ->join('barang', 'barang.id_barang', '=', 'stok_opname.id_barang')
             ->leftJoin('admin', 'admin.id_admin', '=', 'stok_opname.id_admin')
             ->where('stok_opname.shift', $validated['shift'])
             ->whereBetween('stok_opname.tgl_stokopname', [$validated['tgl_awal'], $validated['tgl_akhir']])
+            ->when(
+                filled($idLokasi),
+                fn ($q) => $q->where('stok_opname.id_lokasi', $idLokasi),
+                fn ($q) => $q->whereNull('stok_opname.id_lokasi')
+            )
             ->orderBy('barang.nm_barang')
             ->select('stok_opname.*', 'barang.nm_barang', 'barang.sat_barang', 'admin.nama_lengkap')
             ->get();
@@ -206,6 +320,7 @@ class InventoryLapstokopnameController extends Controller
         return response()->view('inventory.lapstokopname.excel', [
             'rows' => $rows,
             'printedBy' => $admin->nama_lengkap ?? '',
+            'lokasi' => filled($idLokasi) ? Lokasi::find($idLokasi) : null,
         ], 200, [
             'Content-Type' => 'application/vnd-ms-excel',
             'Content-Disposition' => 'attachment; filename="Laporan_stokopname.xls"',
@@ -216,22 +331,37 @@ class InventoryLapstokopnameController extends Controller
      * Ports act=sinkron_min -- tulis-off item minus (stok fisik < sistem) sebagai
      * "penjualan" sintetis, mengurangi stok_barang. Pemilik-only (aksi mengubah
      * data keuangan/stok nyata secara permanen).
+     *
+     * `id_lokasi`: kosong = hanya baris lama/gabungan (id_lokasi NULL), sama persis
+     * perilaku di atas. Dipilih = hanya baris lokasi itu, DAN saldo `stok_lokasi`
+     * lokasi tsb ikut dikurangi (lihat catatan kelas) -- `barang.stok_barang` TETAP
+     * dikurangi untuk SEMUA baris (termasuk yang per-lokasi) supaya tetap valid
+     * sebagai total semua lokasi.
      */
     public function sinkronMinus(Request $request)
     {
         $admin = Auth::guard('admin')->user();
         abort_unless($admin->isPemilik(), 403);
 
+        $this->kosongkanIdLokasi($request);
+
         $validated = $request->validate([
             'tgl_awal' => 'required|date',
             'tgl_akhir' => 'required|date',
             'shift' => 'required|integer|min:0|max:3',
+            'id_lokasi' => 'nullable|integer|exists:lokasi,id_lokasi',
         ]);
+        $idLokasi = $validated['id_lokasi'] ?? null;
 
         $rows = StokOpname::query()
             ->where('ttl_hrgbrg', '<', 0)
             ->where('shift', $validated['shift'])
             ->whereBetween('tgl_stokopname', [$validated['tgl_awal'], $validated['tgl_akhir']])
+            ->when(
+                filled($idLokasi),
+                fn ($q) => $q->where('id_lokasi', $idLokasi),
+                fn ($q) => $q->whereNull('id_lokasi')
+            )
             ->get();
 
         if ($rows->isEmpty()) {
@@ -242,6 +372,7 @@ class InventoryLapstokopnameController extends Controller
             $kode = 'MINUS-' . now()->format('dmyHis');
             $waktu = now();
             $ttlTrkasir = 0;
+            $stokLokasiService = app(StokLokasiService::class);
 
             foreach ($rows as $row) {
                 $barang = Product::find($row->id_barang);
@@ -299,6 +430,12 @@ class InventoryLapstokopnameController extends Controller
                 }
 
                 Product::where('id_barang', $row->id_barang)->decrement('stok_barang', $qtyMin);
+
+                if ($row->id_lokasi) {
+                    $stokLokasiService->kurang((int) $row->id_lokasi, $row->kd_barang, $qtyMin, null, true, [
+                        'jenis' => 'opname', 'ref' => $kode, 'keterangan' => 'Sinkronisasi stok opname minus',
+                    ]);
+                }
             }
 
             Trkasir::create([
@@ -329,22 +466,35 @@ class InventoryLapstokopnameController extends Controller
     /**
      * Ports act=sinkron_plus -- catat item lebih (stok fisik > sistem) sebagai
      * "pembelian" sintetis, menambah stok_barang. Pemilik-only.
+     *
+     * `id_lokasi`: kosong = hanya baris lama/gabungan, dipilih = hanya baris lokasi
+     * itu, DAN saldo `stok_lokasi` lokasi tsb ikut ditambah -- lihat catatan kelas
+     * & sinkronMinus().
      */
     public function sinkronPlus(Request $request)
     {
         $admin = Auth::guard('admin')->user();
         abort_unless($admin->isPemilik(), 403);
 
+        $this->kosongkanIdLokasi($request);
+
         $validated = $request->validate([
             'tgl_awal' => 'required|date',
             'tgl_akhir' => 'required|date',
             'shift' => 'required|integer|min:0|max:3',
+            'id_lokasi' => 'nullable|integer|exists:lokasi,id_lokasi',
         ]);
+        $idLokasi = $validated['id_lokasi'] ?? null;
 
         $rows = StokOpname::query()
             ->where('selisih', '>', 0)
             ->where('shift', $validated['shift'])
             ->whereBetween('tgl_stokopname', [$validated['tgl_awal'], $validated['tgl_akhir']])
+            ->when(
+                filled($idLokasi),
+                fn ($q) => $q->where('id_lokasi', $idLokasi),
+                fn ($q) => $q->whereNull('id_lokasi')
+            )
             ->get();
 
         if ($rows->isEmpty()) {
@@ -355,6 +505,7 @@ class InventoryLapstokopnameController extends Controller
             $kode = 'PLUS-' . now()->format('dmyHis');
             $waktu = now();
             $ttlTrbmasuk = 0;
+            $stokLokasiService = app(StokLokasiService::class);
 
             foreach ($rows as $row) {
                 $barang = Product::find($row->id_barang);
@@ -386,6 +537,12 @@ class InventoryLapstokopnameController extends Controller
                 ]);
 
                 Product::where('id_barang', $row->id_barang)->increment('stok_barang', $qtyPlus);
+
+                if ($row->id_lokasi) {
+                    $stokLokasiService->tambah((int) $row->id_lokasi, $row->kd_barang, $qtyPlus, null, null, [
+                        'jenis' => 'opname', 'ref' => $kode, 'keterangan' => 'Sinkronisasi stok opname lebih',
+                    ]);
+                }
 
                 $ttlTrbmasuk += (float) $row->ttl_hrgbrg;
             }
@@ -459,5 +616,19 @@ class InventoryLapstokopnameController extends Controller
         }
 
         return $alokasi;
+    }
+
+    /**
+     * Select kosong di form kirim `id_lokasi=""` (bukan tidak mengirim field sama
+     * sekali) -- dinormalkan ke null di sini supaya lolos rule `nullable|integer`
+     * (string kosong gagal `integer` meski `nullable` dipasang). Duplikasi sengaja
+     * dari method yang sama di InventoryStokopnameController (lihat catatan
+     * fefoAllocateUntukSinkron() di atas soal pola duplikasi terkontrol ini).
+     */
+    private function kosongkanIdLokasi(Request $request): void
+    {
+        if ($request->has('id_lokasi') && $request->input('id_lokasi') === '') {
+            $request->merge(['id_lokasi' => null]);
+        }
     }
 }

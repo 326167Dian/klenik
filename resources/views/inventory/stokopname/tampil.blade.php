@@ -5,6 +5,7 @@
 @section('content')
     <input type="hidden" id="tgl_awal" value="{{ $tgl }}">
     <input type="hidden" id="jenisobat" value="{{ $jenisobat }}">
+    <input type="hidden" id="id_lokasi" value="{{ optional($lokasi)->id_lokasi }}">
 
     <div class="card">
         <div class="card-header">
@@ -16,7 +17,17 @@
                 <div class="col-sm-6"><b>TIME</b> : {{ now()->format('d M Y - H:i:s') }}</div>
             </div>
 
-            <center><strong>STOK OPNAME RAK {{ $jenisobat }}<br>Tanggal : {{ $tgl }}</strong></center>
+            <center>
+                <strong>
+                    STOK OPNAME RAK {{ $jenisobat }}
+                    @if ($lokasi)
+                        &mdash; LOKASI {{ $lokasi->kd_lokasi }} - {{ $lokasi->nm_lokasi }}
+                    @else
+                        &mdash; SEMUA LOKASI
+                    @endif
+                    <br>Tanggal : {{ $tgl }}
+                </strong>
+            </center>
             <hr>
             <div id="tabel_stokopname">Memuat...</div>
 
@@ -43,6 +54,7 @@
         var kdBarang = $('#pilih_' + param).data('kd_barang');
         var hrgsatBarang = $('#pilih_' + param).data('hrgsat_barang');
         var tglAwal = $('#tgl_awal').val();
+        var idLokasi = $('#id_lokasi').val();
 
         $.ajax({
             type: 'POST',
@@ -55,7 +67,8 @@
                 exp_date: expDate,
                 jml: jml,
                 hrgsat_barang: hrgsatBarang,
-                tgl_awal: tglAwal
+                tgl_awal: tglAwal,
+                id_lokasi: idLokasi
             },
             success: function () {
                 tabelStokopname();
@@ -83,9 +96,10 @@
     function tabelStokopname() {
         var tglAwal = $('#tgl_awal').val();
         var jenisobat = $('#jenisobat').val();
+        var idLokasi = $('#id_lokasi').val();
 
         $.ajax({
-            url: "{{ route('inventory.stokopname.grid') }}?" + $.param({ tgl: tglAwal, jenisobat: jenisobat }),
+            url: "{{ route('inventory.stokopname.grid') }}?" + $.param({ tgl: tglAwal, jenisobat: jenisobat, id_lokasi: idLokasi }),
             type: 'GET',
             success: function (data) {
                 $('#tabel_stokopname').html(data);
@@ -96,9 +110,10 @@
     function tabelStokopnameRekap() {
         var tglAwal = $('#tgl_awal').val();
         var jenisobat = $('#jenisobat').val();
+        var idLokasi = $('#id_lokasi').val();
 
         $.ajax({
-            url: "{{ route('inventory.stokopname.rekap') }}?" + $.param({ tgl: tglAwal, jenisobat: jenisobat }),
+            url: "{{ route('inventory.stokopname.rekap') }}?" + $.param({ tgl: tglAwal, jenisobat: jenisobat, id_lokasi: idLokasi }),
             type: 'GET',
             success: function (data) {
                 $('#tabel_stokopname_rekap').html(data);

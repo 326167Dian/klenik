@@ -13,6 +13,7 @@ class StokOpname extends Model
     protected $fillable = [
         'id_barang',
         'kd_barang',
+        'id_lokasi',
         'stok_sistem',
         'stok_fisik',
         'exp_date',
@@ -41,5 +42,10 @@ class StokOpname extends Model
     public function barang()
     {
         return $this->belongsTo(Product::class, 'id_barang', 'id_barang');
+    }
+
+    public function lokasi()
+    {
+        return $this->belongsTo(Lokasi::class, 'id_lokasi', 'id_lokasi');
     }
 }

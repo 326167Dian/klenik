@@ -32,6 +32,17 @@
                         </select>
                     </div>
                 </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>Lokasi (Gudang/Depo)</label>
+                        <select class="form-control" id="id_lokasi">
+                            <option value="">-- Semua Lokasi --</option>
+                            @foreach ($daftarLokasi as $l)
+                                <option value="{{ $l->id_lokasi }}">{{ $l->kd_lokasi }} - {{ $l->nm_lokasi }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
             </div>
 
             <button type="button" class="btn btn-primary" id="btnTampil">TAMPIL</button>
@@ -80,8 +91,9 @@
         var tglAwal = document.getElementById('tgl_awal').value;
         var tglAkhir = document.getElementById('tgl_akhir').value;
         var shift = document.getElementById('shift').value;
+        var idLokasi = document.getElementById('id_lokasi').value;
         if (!tglAwal || !tglAkhir) { alert('Tanggal awal dan akhir wajib diisi.'); return; }
-        var qs = new URLSearchParams({ tgl_awal: tglAwal, tgl_akhir: tglAkhir, shift: shift }).toString();
+        var qs = new URLSearchParams({ tgl_awal: tglAwal, tgl_akhir: tglAkhir, shift: shift, id_lokasi: idLokasi }).toString();
         window.open("{{ route('inventory.lapstokopname.laporan') }}?" + qs, '_blank');
     });
 
@@ -89,8 +101,9 @@
         var tglAwal = document.getElementById('tgl_awal').value;
         var tglAkhir = document.getElementById('tgl_akhir').value;
         var shift = document.getElementById('shift').value;
+        var idLokasi = document.getElementById('id_lokasi').value;
         if (!tglAwal || !tglAkhir) { alert('Tanggal awal dan akhir wajib diisi.'); return; }
-        var qs = new URLSearchParams({ tgl_awal: tglAwal, tgl_akhir: tglAkhir, shift: shift }).toString();
+        var qs = new URLSearchParams({ tgl_awal: tglAwal, tgl_akhir: tglAkhir, shift: shift, id_lokasi: idLokasi }).toString();
         window.open("{{ route('inventory.lapstokopname.excel') }}?" + qs, '_blank');
     });
 </script>

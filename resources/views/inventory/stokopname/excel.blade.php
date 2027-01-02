@@ -10,7 +10,11 @@
 </head>
 <body>
     <center><h4>STOK OPNAME BULANAN</h4></center>
-    <div>Rak Obat : {{ $jenisobat }} &nbsp; Tanggal Cetak : {{ now()->format('d-m-Y') }}</div>
+    <div>
+        Rak Obat : {{ $jenisobat }}
+        &nbsp; Lokasi : {{ $lokasi ? $lokasi->kd_lokasi . ' - ' . $lokasi->nm_lokasi : 'Semua Lokasi' }}
+        &nbsp; Tanggal Cetak : {{ now()->format('d-m-Y') }}
+    </div>
     <br>
     <table border="1">
         <thead>

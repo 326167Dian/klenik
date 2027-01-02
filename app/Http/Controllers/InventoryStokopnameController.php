@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\JenisObat;
+use App\Models\Lokasi;
 use App\Models\Product;
 use App\Models\StokOpname;
+use App\Services\StokLokasiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +57,19 @@ class InventoryStokopnameController extends Controller
      * `tgl_awal`/`tgl_akhir` yang legacy tangkap dari form TIDAK PERNAH benar-benar
      * dipakai memfilter data (`query`-nya cuma `WHERE jenisobat=?`) -- tidak
      * direplikasi sebagai parameter fungsional, cuma teks tanggal cetak.
+     *
+     * **Ditambahkan (bukan bagian legacy): opname per Lokasi (gudang/depo)**,
+     * untuk klinik yang punya beberapa depo penyediaan obat (beda dari apotek yang
+     * cuma punya satu gudang). Dropdown "Lokasi" baru di samping "Nama Rak Obat",
+     * opsional:
+     * - Kosong ("Semua Lokasi") = PERSIS perilaku lama di atas, stok_sistem dari
+     *   total beli-jual apotek (`stok_opname.id_lokasi` disimpan NULL).
+     * - Dipilih = grid & stok_sistem dibatasi ke saldo `stok_lokasi` lokasi itu
+     *   saja (via [[App\Services\StokLokasiService]]), baris tersimpan dengan
+     *   `id_lokasi` terisi. Opname per lokasi TIDAK mengubah saldo `stok_lokasi`
+     *   (sama seperti opname lama tidak mengubah `barang.stok_barang`) --
+     *   hanya MENCATAT hasil hitung fisik; sinkronisasi ke saldo nyata tetap
+     *   lewat modul terpisah (Laporan > Stok Opname), di luar cakupan ini.
      */
     public function index()
     {
@@ -88,6 +103,7 @@ class InventoryStokopnameController extends Controller
             ->get(['jenisobat', 'ket']);
 
         $daftarRak = Product::query()->select('jenisobat')->distinct()->orderBy('jenisobat')->pluck('jenisobat');
+        $daftarLokasi = Lokasi::aktif()->orderBy('kd_lokasi')->get();
 
         return view('inventory.stokopname.index', [
             'judul' => 'Inventory',
@@ -95,60 +111,100 @@ class InventoryStokopnameController extends Controller
             'jenisobatAsing' => $jenisobatAsing,
             'jenisobatTakTerpakai' => $jenisobatTakTerpakai,
             'daftarRak' => $daftarRak,
+            'daftarLokasi' => $daftarLokasi,
         ]);
     }
 
     public function tampil(Request $request)
     {
+        $this->kosongkanIdLokasi($request);
+
         $validated = $request->validate([
             'jenisobat' => 'required|string',
             'tgl' => 'required|date',
+            'id_lokasi' => 'nullable|integer|exists:lokasi,id_lokasi',
         ]);
 
         return view('inventory.stokopname.tampil', [
             'judul' => 'Inventory',
             'jenisobat' => $validated['jenisobat'],
             'tgl' => $validated['tgl'],
+            'lokasi' => isset($validated['id_lokasi']) ? Lokasi::find($validated['id_lokasi']) : null,
         ]);
     }
 
-    /** Ports tabel_stokopname.php -- grid item yang BELUM dicatat untuk rak+tanggal ini. */
+    /**
+     * Ports tabel_stokopname.php -- grid item yang BELUM dicatat untuk rak+tanggal ini.
+     *
+     * Bila `id_lokasi` diisi, sumber datanya diganti: bukan lagi barang yang punya
+     * riwayat beli/jual apotek-wide, melainkan barang yang tercatat punya saldo di
+     * `stok_lokasi` lokasi itu (ini yang pantas dihitung fisik di depo tersebut),
+     * dan "Stok Sistem" yang ditampilkan adalah saldo lokasi itu sendiri, bukan
+     * selisih beli-jual.
+     */
     public function grid(Request $request)
     {
+        $this->kosongkanIdLokasi($request);
+
         $validated = $request->validate([
             'jenisobat' => 'required|string',
             'tgl' => 'required|date',
+            'id_lokasi' => 'nullable|integer|exists:lokasi,id_lokasi',
         ]);
 
-        $rows = DB::table('barang as a')
-            ->leftJoinSub(
-                DB::table('trbmasuk_detail')->selectRaw('kd_barang, SUM(qty_dtrbmasuk) as totalbeli')->groupBy('kd_barang'),
-                'beli',
-                'beli.kd_barang',
-                '=',
-                'a.kd_barang'
-            )
-            ->leftJoinSub(
-                DB::table('trkasir_detail')->selectRaw('kd_barang, SUM(qty_dtrkasir) as totaljual')->groupBy('kd_barang'),
-                'jual',
-                'jual.kd_barang',
-                '=',
-                'a.kd_barang'
-            )
-            ->leftJoin('stok_opname as so', function ($join) use ($validated) {
-                $join->on('so.kd_barang', '=', 'a.kd_barang')->where('so.tgl_stokopname', '=', $validated['tgl']);
-            })
-            ->where('a.jenisobat', $validated['jenisobat'])
-            ->where(function ($q) {
-                $q->whereNotNull('beli.kd_barang')->orWhereNotNull('jual.kd_barang');
-            })
-            ->whereNull('so.id_stok_opname')
-            ->orderBy('a.nm_barang')
-            ->selectRaw('
-                a.id_barang, a.kd_barang, a.nm_barang, a.sat_barang, a.hrgsat_barang,
-                (COALESCE(beli.totalbeli, 0) - COALESCE(jual.totaljual, 0)) as selisih
-            ')
-            ->get();
+        if (filled($validated['id_lokasi'] ?? null)) {
+            $rows = DB::table('barang as a')
+                ->join('stok_lokasi as sl', function ($join) use ($validated) {
+                    $join->on('sl.kd_barang', '=', DB::raw('CAST(a.kd_barang AS CHAR)'))
+                        ->where('sl.id_lokasi', '=', $validated['id_lokasi']);
+                })
+                ->leftJoin('stok_opname as so', function ($join) use ($validated) {
+                    $join->on('so.kd_barang', '=', 'a.kd_barang')
+                        ->where('so.tgl_stokopname', '=', $validated['tgl'])
+                        ->where('so.id_lokasi', '=', $validated['id_lokasi']);
+                })
+                ->where('a.jenisobat', $validated['jenisobat'])
+                ->whereNull('so.id_stok_opname')
+                ->groupBy('a.id_barang', 'a.kd_barang', 'a.nm_barang', 'a.sat_barang', 'a.hrgsat_barang')
+                ->orderBy('a.nm_barang')
+                ->selectRaw('
+                    a.id_barang, a.kd_barang, a.nm_barang, a.sat_barang, a.hrgsat_barang,
+                    SUM(sl.qty) as selisih
+                ')
+                ->get();
+        } else {
+            $rows = DB::table('barang as a')
+                ->leftJoinSub(
+                    DB::table('trbmasuk_detail')->selectRaw('kd_barang, SUM(qty_dtrbmasuk) as totalbeli')->groupBy('kd_barang'),
+                    'beli',
+                    'beli.kd_barang',
+                    '=',
+                    'a.kd_barang'
+                )
+                ->leftJoinSub(
+                    DB::table('trkasir_detail')->selectRaw('kd_barang, SUM(qty_dtrkasir) as totaljual')->groupBy('kd_barang'),
+                    'jual',
+                    'jual.kd_barang',
+                    '=',
+                    'a.kd_barang'
+                )
+                ->leftJoin('stok_opname as so', function ($join) use ($validated) {
+                    $join->on('so.kd_barang', '=', 'a.kd_barang')
+                        ->where('so.tgl_stokopname', '=', $validated['tgl'])
+                        ->whereNull('so.id_lokasi');
+                })
+                ->where('a.jenisobat', $validated['jenisobat'])
+                ->where(function ($q) {
+                    $q->whereNotNull('beli.kd_barang')->orWhereNotNull('jual.kd_barang');
+                })
+                ->whereNull('so.id_stok_opname')
+                ->orderBy('a.nm_barang')
+                ->selectRaw('
+                    a.id_barang, a.kd_barang, a.nm_barang, a.sat_barang, a.hrgsat_barang,
+                    (COALESCE(beli.totalbeli, 0) - COALESCE(jual.totaljual, 0)) as selisih
+                ')
+                ->get();
+        }
 
         $admin = Auth::guard('admin')->user();
 
@@ -159,18 +215,32 @@ class InventoryStokopnameController extends Controller
         ]);
     }
 
-    /** Ports tabel_stokopname_rekap.php -- item yang SUDAH dicatat untuk rak+tanggal ini. */
+    /**
+     * Ports tabel_stokopname_rekap.php -- item yang SUDAH dicatat untuk rak+tanggal ini.
+     * Digerbang per `id_lokasi` sama seperti grid() -- rekap "Semua Lokasi" hanya
+     * menampilkan baris lama/global (`id_lokasi` NULL), rekap lokasi tertentu hanya
+     * baris milik lokasi itu. Keduanya TIDAK digabung (dua hasil hitung fisik yang
+     * beda konteks, lihat catatan kelas).
+     */
     public function rekap(Request $request)
     {
+        $this->kosongkanIdLokasi($request);
+
         $validated = $request->validate([
             'jenisobat' => 'required|string',
             'tgl' => 'required|date',
+            'id_lokasi' => 'nullable|integer|exists:lokasi,id_lokasi',
         ]);
 
         $rows = StokOpname::query()
             ->join('barang', 'barang.id_barang', '=', 'stok_opname.id_barang')
             ->where('barang.jenisobat', $validated['jenisobat'])
             ->where('stok_opname.tgl_stokopname', $validated['tgl'])
+            ->when(
+                filled($validated['id_lokasi'] ?? null),
+                fn ($q) => $q->where('stok_opname.id_lokasi', $validated['id_lokasi']),
+                fn ($q) => $q->whereNull('stok_opname.id_lokasi')
+            )
             ->orderBy('barang.nm_barang')
             ->select('stok_opname.*', 'barang.nm_barang', 'barang.sat_barang')
             ->get();
@@ -183,9 +253,17 @@ class InventoryStokopnameController extends Controller
         ]);
     }
 
-    /** Ports simpan_stokopname.php. */
+    /**
+     * Ports simpan_stokopname.php.
+     *
+     * Bila `id_lokasi` diisi, stok_sistem = saldo `stok_lokasi` lokasi itu
+     * (via StokLokasiService::saldo(), HANYA dibaca, tidak diubah -- lihat
+     * catatan kelas) alih-alih total beli-jual apotek.
+     */
     public function store(Request $request)
     {
+        $this->kosongkanIdLokasi($request);
+
         $validated = $request->validate([
             'id_barang' => 'required|integer|exists:barang,id_barang',
             'kd_barang' => 'required|string',
@@ -194,11 +272,18 @@ class InventoryStokopnameController extends Controller
             'exp_date' => 'nullable|date',
             'jml' => 'nullable|integer|min:0',
             'tgl_awal' => 'required|date',
+            'id_lokasi' => 'nullable|integer|exists:lokasi,id_lokasi',
         ]);
 
-        $totalBeli = (float) DB::table('trbmasuk_detail')->where('id_barang', $validated['id_barang'])->sum('qty_dtrbmasuk');
-        $totalJual = (float) DB::table('trkasir_detail')->where('id_barang', $validated['id_barang'])->sum('qty_dtrkasir');
-        $stokSistem = $totalBeli - $totalJual;
+        $idLokasi = $validated['id_lokasi'] ?? null;
+
+        if ($idLokasi) {
+            $stokSistem = app(StokLokasiService::class)->saldo((int) $idLokasi, $validated['kd_barang']);
+        } else {
+            $totalBeli = (float) DB::table('trbmasuk_detail')->where('id_barang', $validated['id_barang'])->sum('qty_dtrbmasuk');
+            $totalJual = (float) DB::table('trkasir_detail')->where('id_barang', $validated['id_barang'])->sum('qty_dtrkasir');
+            $stokSistem = $totalBeli - $totalJual;
+        }
         $selisih = (float) $validated['stok_fisik'] - $stokSistem;
 
         $admin = Auth::guard('admin')->user();
@@ -206,6 +291,7 @@ class InventoryStokopnameController extends Controller
         StokOpname::create([
             'id_barang' => $validated['id_barang'],
             'kd_barang' => $validated['kd_barang'],
+            'id_lokasi' => $idLokasi,
             'stok_sistem' => $stokSistem,
             'stok_fisik' => $validated['stok_fisik'],
             'exp_date' => $validated['exp_date'] ?? '1970-01-01',
@@ -237,21 +323,59 @@ class InventoryStokopnameController extends Controller
         return response()->json(['status' => true]);
     }
 
-    /** Ports stokopname_excel.php -- lihat catatan kelas soal konvensi HTML/CSS. */
+    /**
+     * Ports stokopname_excel.php -- lihat catatan kelas soal konvensi HTML/CSS.
+     * Bila `id_lokasi` diisi, lembar kerja hanya berisi barang yang tercatat punya
+     * saldo di lokasi itu (bukan seluruh katalog rak), dan kolom "Stok" memakai
+     * saldo lokasi itu, bukan `barang.stok_barang` (total semua lokasi).
+     */
     public function excel(Request $request)
     {
-        $validated = $request->validate(['jenisobat' => 'required|string']);
+        $this->kosongkanIdLokasi($request);
 
-        $rows = Product::where('jenisobat', $validated['jenisobat'])
-            ->orderBy('nm_barang')
-            ->get(['kd_barang', 'nm_barang', 'sat_barang', 'stok_barang', 'hrgjual_barang']);
+        $validated = $request->validate([
+            'jenisobat' => 'required|string',
+            'id_lokasi' => 'nullable|integer|exists:lokasi,id_lokasi',
+        ]);
+
+        $lokasi = filled($validated['id_lokasi'] ?? null) ? Lokasi::find($validated['id_lokasi']) : null;
+
+        if ($lokasi) {
+            $rows = DB::table('barang as a')
+                ->join('stok_lokasi as sl', function ($join) use ($lokasi) {
+                    $join->on('sl.kd_barang', '=', DB::raw('CAST(a.kd_barang AS CHAR)'))
+                        ->where('sl.id_lokasi', '=', $lokasi->id_lokasi);
+                })
+                ->where('a.jenisobat', $validated['jenisobat'])
+                ->groupBy('a.kd_barang', 'a.nm_barang', 'a.sat_barang', 'a.hrgjual_barang')
+                ->orderBy('a.nm_barang')
+                ->selectRaw('a.kd_barang, a.nm_barang, a.sat_barang, SUM(sl.qty) as stok_barang, a.hrgjual_barang')
+                ->get();
+        } else {
+            $rows = Product::where('jenisobat', $validated['jenisobat'])
+                ->orderBy('nm_barang')
+                ->get(['kd_barang', 'nm_barang', 'sat_barang', 'stok_barang', 'hrgjual_barang']);
+        }
 
         return response()->view('inventory.stokopname.excel', [
             'rows' => $rows,
             'jenisobat' => $validated['jenisobat'],
+            'lokasi' => $lokasi,
         ], 200, [
             'Content-Type' => 'application/vnd-ms-excel',
             'Content-Disposition' => 'attachment; filename="stok_opname_bulanan.xls"',
         ]);
+    }
+
+    /**
+     * Select kosong di form kirim `id_lokasi=""` (bukan tidak mengirim field sama
+     * sekali) -- dinormalkan ke null di sini supaya lolos rule `nullable|integer`
+     * (string kosong gagal `integer` meski `nullable` dipasang).
+     */
+    private function kosongkanIdLokasi(Request $request): void
+    {
+        if ($request->has('id_lokasi') && $request->input('id_lokasi') === '') {
+            $request->merge(['id_lokasi' => null]);
+        }
     }
 }
