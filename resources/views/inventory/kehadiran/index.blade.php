@@ -46,7 +46,7 @@
                         </table>
                     @endif
 
-                    <p class="text-muted small mb-2"><i class="fas fa-map-marker-alt"></i> Check-in/check-out akan meminta izin akses lokasi HP Anda untuk memverifikasi Anda berada di area apotek.</p>
+                    <p class="text-muted small mb-2"><i class="fas fa-map-marker-alt"></i> Check-in/check-out akan meminta izin akses lokasi HP Anda untuk memverifikasi Anda berada di area klinik.</p>
 
                     <a href="{{ route('inventory.kehadiran.checkin.form') }}" class="btn btn-success btn-sm">
                         <i class="fas fa-sign-in-alt"></i> Check-In

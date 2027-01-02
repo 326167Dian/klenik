@@ -150,7 +150,7 @@ class InventoryJurnalkasController extends Controller
     {
         $admin = Auth::guard('admin')->user();
         if (!$this->bolehUbah($jurnal, $admin)) {
-            return redirect()->route('inventory.jurnalkas.index')->with('error', 'Jurnal hanya bisa diedit orang yang sama atau pemilik apotek!');
+            return redirect()->route('inventory.jurnalkas.index')->with('error', 'Jurnal hanya bisa diedit orang yang sama atau pemilik klinik!');
         }
 
         return view('inventory.jurnalkas.edit', [
@@ -163,7 +163,7 @@ class InventoryJurnalkasController extends Controller
     public function update(Request $request, JurnalKas $jurnal)
     {
         $admin = Auth::guard('admin')->user();
-        abort_unless($this->bolehUbah($jurnal, $admin), 403, 'Jurnal hanya bisa diedit orang yang sama atau pemilik apotek!');
+        abort_unless($this->bolehUbah($jurnal, $admin), 403, 'Jurnal hanya bisa diedit orang yang sama atau pemilik klinik!');
 
         $validated = $request->validate([
             'idjenis' => 'required|integer|exists:jenis_jurnal,idjenis',
@@ -190,7 +190,7 @@ class InventoryJurnalkasController extends Controller
     public function destroy(JurnalKas $jurnal)
     {
         $admin = Auth::guard('admin')->user();
-        abort_unless($this->bolehUbah($jurnal, $admin), 403, 'Jurnal hanya bisa dihapus orang yang sama atau pemilik apotek!');
+        abort_unless($this->bolehUbah($jurnal, $admin), 403, 'Jurnal hanya bisa dihapus orang yang sama atau pemilik klinik!');
 
         $jurnal->delete();
         $this->recomputeSaldo();
@@ -262,7 +262,7 @@ class InventoryJurnalkasController extends Controller
     public function jenisDestroy(JenisJurnal $jenisJurnal)
     {
         $admin = Auth::guard('admin')->user();
-        abort_unless($admin->isPemilik(), 403, 'Jurnal kas harus dihapus orang yang sama atau pemilik apotek!');
+        abort_unless($admin->isPemilik(), 403, 'Jurnal kas harus dihapus orang yang sama atau pemilik klinik!');
 
         $jenisJurnal->delete();
 

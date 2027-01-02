@@ -44,7 +44,7 @@ class KurirInstanController extends Controller
         $km = (CompanySetting::first() ?? new CompanySetting())->jarakKmDari((float) $data['lat'], (float) $data['lng']);
 
         if ($km === null) {
-            return response()->json(['ok' => false, 'error' => 'Lokasi apotek belum diatur. Hubungi admin.'], 422);
+            return response()->json(['ok' => false, 'error' => 'Lokasi klinik belum diatur. Hubungi admin.'], 422);
         }
 
         if ($km > DeliveryPricingService::MAX_RADIUS_KM) {
@@ -129,7 +129,7 @@ class KurirInstanController extends Controller
             return back()->with('error', 'Kurir belum dipesan.');
         }
 
-        $reason = $request->input('alasan') ?: 'Dibatalkan oleh apotek';
+        $reason = $request->input('alasan') ?: 'Dibatalkan oleh klinik';
 
         try {
             $this->biteship->applyToOrder($order, $this->biteship->cancelOrder($order->biteship_order_id, $reason));

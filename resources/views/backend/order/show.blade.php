@@ -104,7 +104,7 @@
                         <form action="{{ route('pesanan.kurir-instan.batal', $order->id) }}" method="post"
                             onsubmit="return confirm('Batalkan driver untuk pesanan ini?');">
                             @csrf
-                            <input type="hidden" name="alasan" value="Dibatalkan oleh apotek">
+                            <input type="hidden" name="alasan" value="Dibatalkan oleh klinik">
                             <button type="submit" class="btn btn-outline-danger btn-sm">Batalkan Kurir</button>
                         </form>
                         @endif

@@ -96,7 +96,7 @@ return [
         ['ikon' => 'heart', 'judul' => 'Poli Spesialis', 'teks' => 'Spesialis Kandungan, Spesialis Penyakit Dalam, dan Spesialis Anak.'],
         ['ikon' => 'flask', 'judul' => 'Penunjang Medis', 'teks' => 'Laboratorium, USG, dan rekam jantung (EKG).'],
         ['ikon' => 'shield', 'judul' => 'Khitan Center', 'teks' => 'Khitan modern untuk anak hingga dewasa.'],
-        ['ikon' => 'pill', 'judul' => 'Farmasi / Apotek', 'teks' => 'Obat sesuai resep dokter, dilayani oleh apoteker.'],
+        ['ikon' => 'pill', 'judul' => 'Farmasi / Klinik', 'teks' => 'Obat sesuai resep dokter, dilayani oleh apoteker.'],
         ['ikon' => 'ambulance', 'judul' => 'Home Care & Ambulans', 'teks' => 'Layanan perawatan di rumah dan ambulans siaga untuk rujukan.'],
     ],
 

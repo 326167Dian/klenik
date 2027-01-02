@@ -135,7 +135,7 @@ class InventoryCatatanController extends Controller
     public function destroy(Catatan $catatan)
     {
         $admin = Auth::guard('admin')->user();
-        abort_unless($this->bolehUbah($catatan, $admin), 403, 'Catatan harus dihapus orang yang sama atau pemilik apotek!');
+        abort_unless($this->bolehUbah($catatan, $admin), 403, 'Catatan harus dihapus orang yang sama atau pemilik klinik!');
 
         $catatan->delete();
 

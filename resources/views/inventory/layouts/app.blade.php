@@ -28,7 +28,7 @@
             padding-left: 0 !important;
         }
 
-        /* Nama apotek berjalan dari kanan ke kiri di bawah logo MySIFA (sidebar). */
+        /* Nama klinik berjalan dari kanan ke kiri di bawah logo MySIFA (sidebar). */
         .mysifa-marquee {
             width: 100%;
             overflow: hidden;
@@ -263,14 +263,14 @@
                     <div class="w-100 mysifa-logo-wrap">
                         <img class="img-fluid" id="mysifa-logo"
                             src="{{ asset('newadmin/assets/images/mysifalogo.png') }}" style="max-height: 70px;"
-                            alt="MySIFA - Smart Inventory For Apotek">
+                            alt="MySIFA - Smart Inventory For Klinik">
                     </div>
                     <div class="mobile-close">
                         <i class="icon-arrow-left feather"></i>
                     </div>
                 </div>
                 <div class="mysifa-marquee px-2 mb-2">
-                    <span class="fw-semibold text-muted">{{ \Illuminate\Support\Facades\DB::table('setheader')->value('satu') ?? 'APOTEK' }}</span>
+                    <span class="fw-semibold text-muted">{{ \Illuminate\Support\Facades\DB::table('setheader')->value('satu') ?? 'KLINIK' }}</span>
                 </div>
                 <ul class="nav-menu">
                     @unless (\App\Models\Fitur::isTransisiAktif())
@@ -546,7 +546,7 @@
                 <!-- Footer START -->
                 <div class="footer">
                     <div class="footer-content">
-                        <p class="mb-0">Copyright &copy; {{ date('Y') }} <a href="#">Apotek E-Commerce</a>. All rights reserved.</p>
+                        <p class="mb-0">Copyright &copy; {{ date('Y') }} <a href="#">Klinik E-Commerce</a>. All rights reserved.</p>
                     </div>
                 </div>
                 <!-- Footer END -->

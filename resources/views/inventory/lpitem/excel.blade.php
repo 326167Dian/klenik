@@ -9,7 +9,7 @@
     </style>
 </head>
 <body>
-    <center><h1>DATABASE BARANG APOTEK</h1></center>
+    <center><h1>DATABASE BARANG KLINIK</h1></center>
     <p>Dicetak Oleh : {{ $admin->nama_lengkap }}&nbsp;&nbsp;Tanggal : {{ $tanggal }}</p>
     <table border="1">
         <tr>

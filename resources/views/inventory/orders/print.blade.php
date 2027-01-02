@@ -99,7 +99,7 @@
             margin-left: 0;
         }
 
-        /* Cap Apotek ditampilkan bertumpuk dengan tanda tangan (cap di belakang,
+        /* Cap Klinik ditampilkan bertumpuk dengan tanda tangan (cap di belakang,
            tanda tangan di depan sedikit menutupi), meniru cap+ttd asli di atas kertas. */
         .signature-stamp-wrap {
             display: flex;
@@ -208,7 +208,7 @@
                 @if ($tampilTtd || $tampilCap)
                     <div class="signature-stamp-wrap">
                         @if ($tampilCap)
-                            <img class="cap-img" src="{{ $setheader->capapotek_url }}" alt="Cap Apotek">
+                            <img class="cap-img" src="{{ $setheader->capapotek_url }}" alt="Cap Klinik">
                         @endif
                         @if ($tampilTtd)
                             <img class="ttd-img" src="{{ $setheader->tandatangan_url }}" alt="Tanda Tangan">
@@ -281,7 +281,7 @@
                 @if ($tampilTtd || $tampilCap)
                     <div class="signature-stamp-wrap">
                         @if ($tampilCap)
-                            <img class="cap-img" src="{{ $setheader->capapotek_url }}" alt="Cap Apotek">
+                            <img class="cap-img" src="{{ $setheader->capapotek_url }}" alt="Cap Klinik">
                         @endif
                         @if ($tampilTtd)
                             <img class="ttd-img" src="{{ $setheader->tandatangan_url }}" alt="Tanda Tangan">

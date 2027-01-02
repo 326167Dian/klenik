@@ -114,7 +114,7 @@
                             value="{{ now()->addDays(720)->format('Y-m-d') }}">
                     </div>
                     <div class="form-group">
-                        <label>HNA (Harga Netto Apotek)</label>
+                        <label>HNA (Harga Netto Klinik)</label>
                         <input type="text" class="form-control" id="tambah_hnasat_dtrbmasuk">
                     </div>
                     <div class="form-group">

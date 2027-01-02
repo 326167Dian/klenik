@@ -147,7 +147,7 @@
                     </td>
                 </tr>
                 <tr>
-                    <td>Kapan Pasien Terakhir Berkunjung ke Apotek</td>
+                    <td>Kapan Pasien Terakhir Berkunjung ke Klinik</td>
                     <td>:</td>
                     <td>{{ $konseling->visite }}</td>
                 </tr>

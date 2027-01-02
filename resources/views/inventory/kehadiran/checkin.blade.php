@@ -8,7 +8,7 @@
             <h3 class="card-title">Check-In</h3>
         </div>
         <div class="card-body">
-            <p class="text-muted small"><i class="fas fa-map-marker-alt"></i> Check-in akan meminta izin akses lokasi HP Anda untuk memverifikasi Anda berada di area apotek.</p>
+            <p class="text-muted small"><i class="fas fa-map-marker-alt"></i> Check-in akan meminta izin akses lokasi HP Anda untuk memverifikasi Anda berada di area klinik.</p>
 
             @if ($jadwalBelumAbsen->isEmpty())
                 <p>Tidak ada jadwal shift disetujui untuk hari ini yang belum diabsen. Anda tetap bisa check-in tanpa jadwal (ad-hoc).</p>

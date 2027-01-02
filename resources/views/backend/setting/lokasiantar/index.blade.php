@@ -24,7 +24,7 @@
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">Data Lokasi Antar</h3>
-                <p class="text-muted mb-0">Daftar tingkatan jarak (radius dari apotek) beserta tarif Reguler-nya. Tarif Express dihitung otomatis 2x tarif Reguler. Pengantaran ditolak otomatis jika jarak pelanggan melebihi 5 km.</p>
+                <p class="text-muted mb-0">Daftar tingkatan jarak (radius dari klinik) beserta tarif Reguler-nya. Tarif Express dihitung otomatis 2x tarif Reguler. Pengantaran ditolak otomatis jika jarak pelanggan melebihi 5 km.</p>
             </div>
 
             <div class="card-body">

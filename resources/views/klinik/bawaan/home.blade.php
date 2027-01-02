@@ -32,7 +32,7 @@
 <header><div class="w">
     @if ($logo)<img src="{{ asset('storage/' . $logo) }}" alt="">@endif
     <b>{{ $klinik['nama'] }}</b>
-    @if ($ecommerceAktif)<a href="{{ url('/home-page') }}">Apotek Online</a>@endif
+    @if ($ecommerceAktif)<a href="{{ url('/home-page') }}">Klinik Online</a>@endif
 </div></header>
 
 <div class="depan"><div class="w">

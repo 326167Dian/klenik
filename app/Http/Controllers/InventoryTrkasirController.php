@@ -1825,7 +1825,7 @@ class InventoryTrkasirController extends Controller
 
         $pdf->Ln(1.3);
         $pdf->SetFont('Arial', 'B', 10);
-        $pdf->Cell(5, 0.4, 'APOTEK', 0, 1, 'C');
+        $pdf->Cell(5, 0.4, 'KLINIK', 0, 1, 'C');
         $pdf->Cell(5, 0.4, $text, 0, 1, 'C');
         $pdf->SetFont('Arial', 'B', 8);
         $pdf->Cell(5, 0.4, (string) ($rh->dua ?? ''), 0, 1, 'C');
@@ -2022,7 +2022,7 @@ class InventoryTrkasirController extends Controller
         $text = mb_substr($satu, 7);
 
         $pdf->SetFont('Arial', 'B', 10);
-        $pdf->TextWithDirection(1.5, 5.7, 'APOTEK', 'U');
+        $pdf->TextWithDirection(1.5, 5.7, 'KLINIK', 'U');
         $pdf->TextWithDirection(2, 5.7, $text, 'U');
         $pdf->SetFont('Arial', '', 7);
         $pdf->TextWithDirection(2.5, 5.7, (string) ($rh->dua ?? ''), 'U');

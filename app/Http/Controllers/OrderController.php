@@ -422,7 +422,7 @@ class OrderController extends Controller
         $km = (CompanySetting::first() ?? new CompanySetting())->jarakKmDari($lat, $lng);
 
         if ($km === null) {
-            return back()->withInput()->with('error', 'Lokasi apotek belum diatur. Hubungi admin.');
+            return back()->withInput()->with('error', 'Lokasi klinik belum diatur. Hubungi admin.');
         }
 
         if ($km > DeliveryPricingService::MAX_RADIUS_KM) {

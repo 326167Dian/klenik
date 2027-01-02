@@ -78,16 +78,16 @@
                                 @endif
                             </div>
                         @else
-                            {{-- Belum tertaut: pilih nama dari daftar pelanggan apotek --}}
+                            {{-- Belum tertaut: pilih nama dari daftar pelanggan klinik --}}
                             <div class="col-md-12">
                                 <p class="text-muted">
-                                    Akun Anda belum terhubung dengan data pelanggan apotek, jadi riwayat cek darah belum
-                                    bisa ditampilkan. Kalau Anda pernah cek darah langsung di apotek, pilih nama Anda di
+                                    Akun Anda belum terhubung dengan data pelanggan klinik, jadi riwayat cek darah belum
+                                    bisa ditampilkan. Kalau Anda pernah cek darah langsung di klinik, pilih nama Anda di
                                     bawah ini untuk menautkan akun.
                                 </p>
 
                                 @if ($pelangganList->isEmpty())
-                                    <p>Tidak ada data pelanggan yang bisa ditautkan saat ini. Silakan hubungi apotek.</p>
+                                    <p>Tidak ada data pelanggan yang bisa ditautkan saat ini. Silakan hubungi klinik.</p>
                                 @else
                                     <form action="{{ route('customer.cekdarah.link') }}" method="POST" class="mb-3">
                                         @csrf

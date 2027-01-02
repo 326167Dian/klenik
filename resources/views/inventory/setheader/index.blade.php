@@ -17,7 +17,7 @@
 
                 <div class="row">
                     <div class="col-md-6 form-group">
-                        <label for="satu">Baris 1 (Nama Apotek)</label>
+                        <label for="satu">Baris 1 (Nama Klinik)</label>
                         <input type="text" name="satu" id="satu"
                             class="form-control @error('satu') is-invalid @enderror"
                             value="{{ old('satu', $setheader->satu) }}">
@@ -113,12 +113,12 @@
 
                 <div class="row">
                     <div class="col-md-6 form-group">
-                        <label for="capapotek">Cap Apotek</label>
+                        <label for="capapotek">Cap Klinik</label>
                         <input type="file" name="capapotek" id="capapotek"
                             class="form-control @error('capapotek') is-invalid @enderror">
                         @error('capapotek') <span class="invalid-feedback">{{ $message }}</span> @enderror
                         @if ($setheader->capapotek_url)
-                            <img src="{{ $setheader->capapotek_url }}" alt="Cap Apotek"
+                            <img src="{{ $setheader->capapotek_url }}" alt="Cap Klinik"
                                 class="mt-2" style="max-width: 100px; border: 1px solid #ccc;">
                         @endif
                     </div>
@@ -167,7 +167,7 @@
 
     <div class="card card-primary mt-4">
         <div class="card-header">
-            <h3 class="card-title">Radius Kehadiran (Lokasi Apotek)</h3>
+            <h3 class="card-title">Radius Kehadiran (Lokasi Klinik)</h3>
         </div>
 
         <form action="{{ route('inventory.setheader.kehadiran-lokasi') }}" method="POST">
@@ -182,7 +182,7 @@
                     <button type="button" class="btn btn-sm btn-outline-primary" onclick="gunakanLokasiSayaKehadiran()">
                         <i class="align-middle" data-feather="map-pin"></i> Gunakan Lokasi Saya Sekarang
                     </button>
-                    <small class="form-text text-muted">Buka halaman ini dari HP/laptop yang sedang berada di apotek, lalu klik tombol ini.</small>
+                    <small class="form-text text-muted">Buka halaman ini dari HP/laptop yang sedang berada di klinik, lalu klik tombol ini.</small>
                 </div>
 
                 <div class="row">

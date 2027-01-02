@@ -38,7 +38,7 @@
                     <td>{{ $barang->konversi }}</td>
                 </tr>
                 <tr style="background-color:#ffe6f5;">
-                    <th>Harga Nett Apotek</th>
+                    <th>Harga Nett Klinik</th>
                     <td>Rp {{ number_format($barang->hna, 0, ',', '.') }}</td>
                 </tr>
                 <tr style="background-color:#e6ffff;">

@@ -65,7 +65,7 @@
         @php
             $kurirLabel = $row->kurir_company
                 ? trim(ucfirst($row->kurir_company) . ' ' . ucfirst($row->kurir_type))
-                : trim(($row->layanan_pengiriman ?? '-') . ' (Kurir Apotek)' . ($row->tipe_pembayaran === 'COD' ? ' - COD' : ''));
+                : trim(($row->layanan_pengiriman ?? '-') . ' (Kurir Klinik)' . ($row->tipe_pembayaran === 'COD' ? ' - COD' : ''));
             $statusLabel = $row->kurir_company
                 ? \App\Services\BiteshipService::statusLabel($row->biteship_status)
                 : $row->status;

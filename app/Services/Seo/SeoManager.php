@@ -33,7 +33,7 @@ class SeoManager
 
     public static function siteName(): string
     {
-        return trim((string) (static::company()->nama_perusahaan ?: config('app.name', 'Apotek')));
+        return trim((string) (static::company()->nama_perusahaan ?: config('app.name', 'Klinik')));
     }
 
     public function for(Model $model): static

@@ -356,7 +356,7 @@
                 <!-- Footer START -->
                 <div class="footer">
                     <div class="footer-content">
-                        <p class="mb-0">Copyright &copy; 2025 <a href="#">Apotek E-Commerce</a>. All rights reserved.</p>
+                        <p class="mb-0">Copyright &copy; 2025 <a href="#">Klinik E-Commerce</a>. All rights reserved.</p>
                     </div>
                 </div>
                 <!-- Footer END -->

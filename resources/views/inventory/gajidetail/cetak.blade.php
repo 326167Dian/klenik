@@ -153,7 +153,7 @@
                 <img src="{{ $setheader->logo_url }}" alt="Logo">
             @endif
         </div>
-        <div class="apotek-nama">{{ $setheader->satu ?? 'APOTEK' }}</div>
+        <div class="apotek-nama">{{ $setheader->satu ?? 'KLINIK' }}</div>
         <div class="alamat">
             <div>{{ $setheader->dua ?? '' }}</div>
             <div>{{ $setheader->tiga ?? '' }}</div>
@@ -162,7 +162,7 @@
     </div>
 
     <h1 class="judul">SLIP GAJI KARYAWAN</h1>
-    <h2 class="subjudul">{{ $setheader->satu ?? 'APOTEK' }}</h2>
+    <h2 class="subjudul">{{ $setheader->satu ?? 'KLINIK' }}</h2>
 
     <table class="info">
         <tr>
@@ -237,8 +237,8 @@
     <div class="signature">
         <div>{{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}</div>
         <div>Mengetahui,</div>
-        <div class="nama">{{ trim(str_ireplace('Apoteker :', '', $setheader->empat ?? '')) ?: 'Pimpinan Apotek' }}</div>
-        <div>Pimpinan {{ $setheader->satu ?? 'Apotek' }}</div>
+        <div class="nama">{{ trim(str_ireplace('Apoteker :', '', $setheader->empat ?? '')) ?: 'Pimpinan Klinik' }}</div>
+        <div>Pimpinan {{ $setheader->satu ?? 'Klinik' }}</div>
     </div>
 
     <div class="btn-print">

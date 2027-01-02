@@ -57,7 +57,7 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>Cap Apotek</label>
+                        <label>Cap Klinik</label>
                         <select class="form-control" id="capapotek">
                             <option value="TIDAK" {{ ($order?->capapotek ?? 'TIDAK') === 'TIDAK' ? 'selected' : '' }}>TIDAK</option>
                             <option value="YA" {{ ($order?->capapotek ?? '') === 'YA' ? 'selected' : '' }}>YA</option>

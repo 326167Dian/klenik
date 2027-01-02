@@ -443,16 +443,16 @@
                     </div>
                 </div>
 
-                <!-- Kolom Kanan: Info Apotek -->
+                <!-- Kolom Kanan: Info Klinik -->
                 <div class="col-md-6 mb-4 d-flex flex-column justify-content-between"
                     style="min-height: 250px; padding-bottom: 2rem;">
                     <div>
                         <h2 class="mb-0 font-weight-bold text-dark" style="line-height: 1;">
-                            {{ $companySetting->nama_perusahaan ?? 'Nama Apotek' }}
+                            {{ $companySetting->nama_perusahaan ?? 'Nama Klinik' }}
                         </h2>
 
                         <p class="text-muted mb-3" style="text-align: justify;">
-                            {{ $companySetting->deskripsi ?? 'Deskripsi apotek belum tersedia.' }}
+                            {{ $companySetting->deskripsi ?? 'Deskripsi klinik belum tersedia.' }}
                         </p>
 
                         <ul class="list-unstyled mb-3 text-dark">
@@ -576,7 +576,7 @@
         if (\Illuminate\Support\Str::startsWith($waNumber, '0')) {
             $waNumber = '62' . substr($waNumber, 1);
         }
-        $waText = 'Halo ' . ($companySetting->nama_perusahaan ?? 'Apotek') . ', saya mau konsultasi / tanya obat.';
+        $waText = 'Halo ' . ($companySetting->nama_perusahaan ?? 'Klinik') . ', saya mau konsultasi / tanya obat.';
     @endphp
     <script>
         function openWhatsApp() {

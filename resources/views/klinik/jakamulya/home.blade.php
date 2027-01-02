@@ -271,7 +271,7 @@
             <a href="#galeri">Galeri</a>
             @if ($artikel->isNotEmpty())<a href="#artikel">Artikel</a>@endif
             <a href="#lokasi">Lokasi</a>
-            @if ($ecommerceAktif)<a href="{{ route('home-page') }}">Apotek Online</a>@endif
+            @if ($ecommerceAktif)<a href="{{ route('home-page') }}">Klinik Online</a>@endif
         </nav>
         <div class="nav-cta">
             <a href="#lokasi" class="btn btn-outline">Lokasi</a>
@@ -541,7 +541,7 @@
                 <h4>Tautan</h4>
                 <ul>
                     <li><a href="{{ $waKlinik }}" target="_blank" rel="noopener">WhatsApp Klinik</a></li>
-                    @if ($ecommerceAktif)<li><a href="{{ route('home-page') }}">Apotek Online</a></li>@endif
+                    @if ($ecommerceAktif)<li><a href="{{ route('home-page') }}">Klinik Online</a></li>@endif
                     @if ($artikel->isNotEmpty())<li><a href="{{ route('artikel.all') }}">Artikel Kesehatan</a></li>@endif
                     <li><a href="{{ route('admin.login.form') }}">Login Staf</a></li>
                 </ul>

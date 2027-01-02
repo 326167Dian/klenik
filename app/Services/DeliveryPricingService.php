@@ -29,7 +29,7 @@ class DeliveryPricingService
         $km = $this->companySetting->jarakKmDari($lat, $lng);
 
         if ($km === null) {
-            return $this->rejected('Lokasi apotek belum diatur. Hubungi admin.');
+            return $this->rejected('Lokasi klinik belum diatur. Hubungi admin.');
         }
 
         if ($km > self::MAX_RADIUS_KM) {

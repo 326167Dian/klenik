@@ -189,7 +189,7 @@ class InventoryKehadiranController extends Controller
 
         $error = null;
         if ($jarak > $companySetting->kehadiran_radius) {
-            $error = "Anda berada di luar radius apotek (jarak " . round($jarak) . " meter dari apotek, maksimal {$companySetting->kehadiran_radius} meter). " . ucfirst($aksi) . " ditolak.";
+            $error = "Anda berada di luar radius klinik (jarak " . round($jarak) . " meter dari klinik, maksimal {$companySetting->kehadiran_radius} meter). " . ucfirst($aksi) . " ditolak.";
         }
 
         return ['lat' => $lat, 'lng' => $lng, 'jarak' => round($jarak, 2), 'error' => $error];

@@ -46,7 +46,7 @@
                                 <td>{{ $product->sat_barang ?? '-' }}</td>
                             </tr>
                             <tr>
-                                <th>Harga Netto Apotek</th>
+                                <th>Harga Netto Klinik</th>
                                 <td>Rp {{ number_format($product->hna, 0, ',', '.') }}</td>
                             </tr>
                             <tr>

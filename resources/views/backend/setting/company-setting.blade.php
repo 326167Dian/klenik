@@ -175,7 +175,7 @@
             <div class="col-md-6 mt-4">
                 <div class="card card-primary">
                     <div class="card-header">
-                        <h5 class="card-title mb-0">Radius Kehadiran (Lokasi Apotek)</h5>
+                        <h5 class="card-title mb-0">Radius Kehadiran (Lokasi Klinik)</h5>
                     </div>
                     <div class="card-body">
                         <p class="text-muted small">Dipakai untuk validasi check-in/check-out kehadiran pegawai lewat HP masing-masing. Kosongkan latitude/longitude kalau belum mau mengaktifkan validasi ini.</p>
@@ -184,7 +184,7 @@
                             <button type="button" class="btn btn-sm btn-outline-primary" onclick="gunakanLokasiSaya()">
                                 <i class="align-middle" data-feather="map-pin"></i> Gunakan Lokasi Saya Sekarang
                             </button>
-                            <small class="form-text text-muted">Buka halaman ini dari HP/laptop yang sedang berada di apotek, lalu klik tombol ini.</small>
+                            <small class="form-text text-muted">Buka halaman ini dari HP/laptop yang sedang berada di klinik, lalu klik tombol ini.</small>
                         </div>
 
                         <div class="row">

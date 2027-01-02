@@ -118,13 +118,13 @@ class BiteshipService
         $order->loadMissing('user', 'orderItems.produk');
 
         $response = $this->client()->post('/v1/orders', [
-            'shipper_contact_name' => $setting->nama_perusahaan ?: 'Apotek',
+            'shipper_contact_name' => $setting->nama_perusahaan ?: 'Klinik',
             'shipper_contact_phone' => $this->phone($setting->telepon),
-            'shipper_organization' => $setting->nama_perusahaan ?: 'Apotek',
-            'origin_contact_name' => $setting->nama_perusahaan ?: 'Apotek',
+            'shipper_organization' => $setting->nama_perusahaan ?: 'Klinik',
+            'origin_contact_name' => $setting->nama_perusahaan ?: 'Klinik',
             'origin_contact_phone' => $this->phone($setting->telepon),
             'origin_address' => $setting->alamat ?: '-',
-            'origin_note' => 'Ambil paket di kasir apotek. No. pesanan ' . $order->kode_pesanan,
+            'origin_note' => 'Ambil paket di kasir klinik. No. pesanan ' . $order->kode_pesanan,
             'origin_coordinate' => [
                 'latitude' => $origin['lat'],
                 'longitude' => $origin['lng'],
@@ -141,7 +141,7 @@ class BiteshipService
             'courier_company' => $order->kurir_company,
             'courier_type' => $order->kurir_type,
             'delivery_type' => 'now',
-            'order_note' => 'Pesanan apotek ' . $order->kode_pesanan . '. Mohon hati-hati, berisi obat.',
+            'order_note' => 'Pesanan klinik ' . $order->kode_pesanan . '. Mohon hati-hati, berisi obat.',
             'reference_id' => (string) ($order->kode_pesanan ?: $order->id),
             'items' => $this->items($order),
         ]);
@@ -212,7 +212,7 @@ class BiteshipService
             null, '' => '-',
             'confirmed' => 'Mencari driver',
             'allocated' => 'Driver ditemukan',
-            'picking_up' => 'Driver menuju apotek',
+            'picking_up' => 'Driver menuju klinik',
             'picked' => 'Paket sudah diambil',
             'dropping_off' => 'Dalam perjalanan ke pelanggan',
             'delivered' => 'Terkirim',
@@ -220,8 +220,8 @@ class BiteshipService
             'rejected' => 'Ditolak',
             'courier_not_found' => 'Driver tidak ditemukan',
             'on_hold' => 'Ditahan',
-            'return_in_transit' => 'Dikembalikan ke apotek',
-            'returned' => 'Kembali ke apotek',
+            'return_in_transit' => 'Dikembalikan ke klinik',
+            'returned' => 'Kembali ke klinik',
             default => ucfirst(str_replace('_', ' ', $status)),
         };
     }
@@ -234,7 +234,7 @@ class BiteshipService
         $setting = $this->setting();
 
         if ($setting->kehadiran_lat === null || $setting->kehadiran_lng === null) {
-            throw new RuntimeException('Koordinat apotek belum diatur di Setting Perusahaan.');
+            throw new RuntimeException('Koordinat klinik belum diatur di Setting Perusahaan.');
         }
 
         return ['lat' => (float) $setting->kehadiran_lat, 'lng' => (float) $setting->kehadiran_lng];
@@ -252,7 +252,7 @@ class BiteshipService
             'weight' => $weight,
         ])->values()->all();
 
-        return $items ?: [['name' => 'Paket apotek', 'value' => 0, 'quantity' => 1, 'weight' => $weight]];
+        return $items ?: [['name' => 'Paket klinik', 'value' => 0, 'quantity' => 1, 'weight' => $weight]];
     }
 
     private function phone(?string $phone): string

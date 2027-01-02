@@ -401,7 +401,7 @@
         toggleBlokKurirInstan(document.querySelector('input[name=metode_antar]:checked')?.value);
 
         if (!PHARMACY.lat) {
-            showPreview('Lokasi apotek belum diatur. Hubungi admin.', true);
+            showPreview('Lokasi klinik belum diatur. Hubungi admin.', true);
             setSubmitEnabled(false);
             return;
         }
